@@ -12,7 +12,9 @@ Branch: `security-hardening`
 - GitHub Actions for commit `0c675b2` passed PHP syntax, Compose validation, Java, .NET, and frontend jobs.
 - GitHub Actions for `fba1e95` passed all six jobs, including Python pytest after the import-path correction.
 - After complaint closure and manual reassignment changes, .NET build, Java tests, frontend lint/build and Compose config passed locally.
-- .NET transition-policy tests passed: 9 passed, 0 failed. Playwright lists 4 configured desktop/mobile tests; local focused smoke execution started but hung before assertions. Browser-level pass is pending CI.
+- .NET transition-policy tests passed: 9 passed, 0 failed. Playwright lists 4 configured desktop/mobile tests; local focused smoke execution started but hung before assertions. The protected-route browser smoke passed in GitHub Actions.
+- GitHub Actions run `49028123963` for commit `75658fd` passed all seven jobs, including the browser smoke job, Java tests, and .NET tests/build.
+- Latest local .NET transition tests passed 9/9 and the Release build succeeded; the build emitted NU1900 because the NuGet vulnerability feed was unreachable in this environment.
 
 ## GitHub CI failure and follow-up
 
@@ -24,7 +26,7 @@ The Python job on commit `0c675b2` failed during pytest collection because `app`
 - The PostgreSQL Windows service is running, but read-only database listing requires credentials that are not configured in this environment. It was not used. No local or production database was modified.
 - Python and PHP are not installed/on PATH. PHP syntax and Python pytest passed on GitHub Actions.
 - Container image builds, service-to-service requests, live API flows, migration apply/rollback, duplicate-record preflight, Playwright workflows, and mobile/desktop browser behavior were not executed.
-- Local Playwright cannot currently complete browser assertions; the E2E registration/login spec also requires a separate disposable backend URL and was not executed.
+- Local Playwright cannot currently complete browser assertions; its protected-route smoke passed in GitHub Actions. The E2E registration/login spec also requires a separate disposable backend URL and was not executed.
 - After enabling development-only EF migration startup and adding PHP Apache health routing, .NET build and Compose configuration were revalidated; actual container behavior remains untested.
 - No development seed records or privileged users were created.
 

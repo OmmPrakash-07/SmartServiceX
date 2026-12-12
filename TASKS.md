@@ -39,7 +39,7 @@
 - [x] Fix Admin Dashboard refresh callback and guard duplicate complaint submissions with the API idempotency key.
 - [ ] Verify Docker Compose containers, readiness, and service-to-service APIs (Docker Desktop daemon is blocked by Windows service access).
 - [ ] Apply/rollback Java Flyway and .NET EF migrations against a disposable PostgreSQL database; inspect duplicates and constraints.
-- [x] Add .NET transition-policy unit tests; full Playwright user/employee/admin E2E remains blocked (local browser test hangs before assertions; CI smoke run pending).
+- [x] Add .NET transition-policy unit tests and Playwright desktop/mobile route plus optional registration/login specs; GitHub Actions protected-route browser smoke passed on commit `75658fd`.
 - [ ] Complete live frontend API, admin provisioning, employee availability and profile management review.
 - [x] Expose owner close/reopen actions on complaint details and synchronize close to the assignment service.
 - [x] Make Admin Complaints show all complaints and correct the availability navigation target.
@@ -65,5 +65,6 @@
 - Commits `0c675b2` and `fba1e95` were pushed to origin. GitHub Actions for `fba1e95` passed Python, PHP, Compose validation, Java, .NET build and frontend jobs.
 - Docker Desktop service could not be started due Windows access permissions. Local PostgreSQL remains untouched because credentials were not configured; Python/PHP are not installed on PATH.
 - Added .NET assignment transition-policy tests and frontend Playwright route/registration specs. .NET test project passed 9/9 in the previous local run; Playwright test discovery lists 4 browser tests, but local browser launch hangs before assertions. Registration test requires an isolated API via `E2E_API_BASE_URL` and was not executed.
+- GitHub Actions run `49028123963` for `75658fd` passed all seven jobs, including the Playwright protected-route smoke job and .NET tests. The later `.gitignore`-only commit `7577f89` did not trigger another run.
 - Follow-up .NET build and Compose syntax passed after development migration/readiness updates; runtime/container behavior still awaits Docker.
 - Latest lifecycle changes passed 13 Java tests, .NET build (0 warnings/errors), frontend lint/build, and Compose config validation.

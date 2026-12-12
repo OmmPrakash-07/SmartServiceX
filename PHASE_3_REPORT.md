@@ -22,9 +22,11 @@ Branch: `security-hardening`
 - `npm run build`: passed after frontend corrections.
 - Java: 13 tests passed, including owner close authorization and assignment synchronization; .NET build: 0 warnings/errors.
 - Frontend lint and production build passed after the complaint lifecycle and admin assignment UI changes.
-- .NET unit tests: 9 passed locally; Playwright discovery found 4 tests. The focused browser smoke test hung locally before assertions. Registration/login E2E needs an isolated backend and was not run.
+- .NET unit tests: 9 passed locally; Playwright discovery found 4 tests. The focused browser smoke test hung locally before assertions, but the same protected-route smoke passed in GitHub Actions. Registration/login E2E needs an isolated backend and was not run.
 - Frontend lint and build passed again after configuring Node globals and ignoring generated Playwright browser artifacts.
 - GitHub Actions for `0c675b2`: PHP, Compose, .NET, Java, and frontend jobs passed; Python pytest failed collection. Follow-up Actions for `fba1e95`: all six jobs passed, including Python pytest.
+- GitHub Actions run `49028123963` for `75658fd`: all seven jobs passed, including Java, .NET build/tests, frontend lint/build, Python, PHP syntax, Compose config, and the Playwright protected-route smoke test.
+- Latest local .NET Release build succeeded; it emitted NU1900 because the NuGet vulnerability feed could not be reached. The .NET transition-policy tests passed 9/9.
 - .NET build and Compose config validation passed again after development migration/readiness updates. Docker runtime behavior remains unverified.
 - Docker Compose daemon, disposable PostgreSQL migrations, full-stack tests, Python local pytest, successful Playwright browser assertions, and live browser/API workflows remain unverified.
 
@@ -37,4 +39,4 @@ Branch: `security-hardening`
 
 ## Next work
 
-Run the new CI Playwright smoke job and continue integration work in a Docker-enabled environment. Add and verify complete API/UI flows and development fixtures only against a disposable stack.
+Continue integration work in a Docker-enabled environment. Add and verify complete API/UI flows and development fixtures only against a disposable stack.
