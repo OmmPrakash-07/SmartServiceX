@@ -35,7 +35,7 @@
 
 - [x] Verify current branch, remote, secrets/templates and generated build paths; checkpoint Phase 2 and push to `security-hardening`.
 - [x] Add future-session branch, validation and secret-handling rules in `AGENTS.md`.
-- [ ] Add Python pytest import-path configuration identified by GitHub Actions; confirm through the next CI run.
+- [x] Add Python pytest import-path configuration identified by GitHub Actions and verify it passes in GitHub Actions.
 - [x] Fix Admin Dashboard refresh callback and guard duplicate complaint submissions with the API idempotency key.
 - [ ] Verify Docker Compose containers, readiness, and service-to-service APIs (Docker Desktop daemon is blocked by Windows service access).
 - [ ] Apply/rollback Java Flyway and .NET EF migrations against a disposable PostgreSQL database; inspect duplicates and constraints.
@@ -49,13 +49,13 @@
 - .NET `dotnet build --no-restore`: **succeeded**, 0 warnings, 0 errors.
 - Latest .NET build after health endpoint/container readiness updates: **succeeded**, 0 warnings, 0 errors.
 - Frontend `npm run lint` and `npm run build`: **both succeeded**.
-- Python pytest suite added and CI now runs it; local execution is blocked because no `python`/`py` runtime is available and Docker daemon is unavailable.
-- PHP syntax checks not run because PHP is unavailable and Docker daemon is unavailable.
+- Python pytest suite: **passed in GitHub Actions**; local execution is blocked because no `python`/`py` runtime is available.
+- PHP syntax checks: **passed in GitHub Actions**; PHP runtime is unavailable locally.
 - Java Flyway migration: test suite passed with new dependencies; production migration baseline is manual and documented.
 - Docker Compose configuration: **validated** with temporary values; Docker daemon unavailable, so no container builds/starts or browser E2E ran.
 - Java runtime image now includes `curl` required by its Compose health check; idempotent complaint retries reattempt assignment when the persisted complaint is still OPEN.
 - Final `git diff --check`: **clean**; secret scan found no committed `.env` files or credential assignments.
 - Regression/build checks repeated before Phase 2 commit: Java 12/12, .NET build 0 warnings/errors, frontend lint/build pass, Compose config pass.
-- Post-push CI exposed a pytest import-path failure; explicit pytest configuration was added. Static review also found and fixed Admin Dashboard refresh passing the click event as an Axios signal, and duplicate complaint submission is now guarded with an idempotency key.
-- Commit `0c675b2` was pushed to origin; GitHub reported successful PHP, Compose, Java, .NET build and frontend jobs. The Python job failed before `pytest.ini` was added; follow-up CI is pending.
+- Post-push CI exposed a pytest import-path failure; explicit pytest configuration fixed it. The follow-up run passed all six jobs. Static review also found and fixed Admin Dashboard refresh passing the click event as an Axios signal, and duplicate complaint submission is now guarded with an idempotency key.
+- Commits `0c675b2` and `fba1e95` were pushed to origin. GitHub Actions for `fba1e95` passed Python, PHP, Compose validation, Java, .NET build and frontend jobs.
 - Docker Desktop service could not be started due Windows access permissions. Local PostgreSQL remains untouched because credentials were not configured; Python/PHP are not installed on PATH.

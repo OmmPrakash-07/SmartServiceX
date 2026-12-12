@@ -11,11 +11,17 @@ function CreateComplaint() {
   const [error, setError] = useState("");
   const submitting = useRef(false);
   const idempotencyKey = useRef(null);
+  const keyedPayload = useRef(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting.current) return;
-    idempotencyKey.current ??= globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+    const payload = { title: title.trim(), description: description.trim() };
+    const payloadKey = JSON.stringify(payload);
+    if (keyedPayload.current !== payloadKey) {
+      idempotencyKey.current = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+      keyedPayload.current = payloadKey;
+    }
 
     setError("");
     submitting.current = true;
@@ -24,10 +30,7 @@ function CreateComplaint() {
     try {
       const response = await api.post(
         "/complaints",
-        {
-          title,
-          description,
-        },
+        payload,
         { headers: { "Idempotency-Key": idempotencyKey.current } }
       );
 
