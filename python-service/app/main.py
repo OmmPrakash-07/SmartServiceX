@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+import os
+import secrets
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 from app.classifier import classify_complaint
@@ -23,8 +25,16 @@ def root():
     }
 
 
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+
+
 @app.post("/api/classify")
-def classify(request: ComplaintRequest):
+def classify(request: ComplaintRequest, x_internal_service_token: str | None = Header(default=None)):
+    expected = os.getenv("INTERNAL_SERVICE_TOKEN", "")
+    if not expected or not x_internal_service_token or not secrets.compare_digest(expected, x_internal_service_token):
+        raise HTTPException(status_code=401, detail="Unauthorized")
 
     result = classify_complaint(
         request.title,

@@ -1,5 +1,7 @@
 ﻿using dotnet_service.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +39,32 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+
+var internalToken = builder.Configuration["INTERNAL_SERVICE_TOKEN"];
+if (string.IsNullOrWhiteSpace(internalToken))
+{
+    throw new InvalidOperationException("INTERNAL_SERVICE_TOKEN must be configured.");
+}
+
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/health")
+    {
+        await next();
+        return;
+    }
+    var supplied = context.Request.Headers["X-Internal-Service-Token"].ToString();
+    var expectedBytes = Encoding.UTF8.GetBytes(internalToken);
+    var suppliedBytes = Encoding.UTF8.GetBytes(supplied);
+    if (expectedBytes.Length != suppliedBytes.Length || !CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes))
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+    await next();
+});
+
 
 if (app.Environment.IsDevelopment())
 {

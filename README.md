@@ -354,7 +354,7 @@ The Java Spring Boot service manages complaints.
 ## Create Complaint
 
 ```http
-POST /api/complaints?userId={userId}
+POST /api/complaints
 ```
 
 Example:
@@ -1052,6 +1052,25 @@ If you find **SmartServiceX** useful or interesting, consider giving the reposit
 
 ## Deployment Configuration
 
+### Local multi-service development
+
+1. Copy `.env.example` to `.env` and generate unique random values for `JWT_SECRET`, `INTERNAL_SERVICE_TOKEN`, and the local database password.
+2. Start services with `docker compose up --build`.
+3. Run the Vite client from `frontend` with `npm ci && npm run dev`; use `frontend/.env.example` for its API URLs.
+4. The Java API is available at `http://localhost:8080/api`. Assignment, classification, and database ports are internal to Compose.
+
+The Java Flyway migration baseline must be applied to a new database before Hibernate validation. For a database created by the former Hibernate auto-update behavior, first capture a backup and run `database/check_java_schema.sql`; compare every existing column, type, nullability, constraint and index with the migration/reference schema. Then baseline Flyway at version 1 using an operator-reviewed command; never replay the initial schema over an existing installation. To roll back Java schema versions, use a tested restore from backup or a forward-only compensating migration; do not run destructive `flyway clean` in production. The .NET EF migration is not run automatically; apply it as an explicit reviewed release step. Before applying its uniqueness migration, run `database/check_duplicate_assignment_complaint_ids.sql`; expected result is zero rows. If duplicates exist, preserve all records and prepare an approved reconciliation plan. Rollback of the index migration drops only the index, not data. Both service migrations must be tested against a disposable database and backup before production rollout.
+
+### Production release notes
+
+- Configure all variables in the platform's secret manager. Use different long random `JWT_SECRET` and `INTERNAL_SERVICE_TOKEN` values in every environment; share the internal token only among Java, .NET, Python and PHP services that need it.
+- Create Java EMPLOYEE accounts through trusted administrative provisioning, create matching .NET employee records, then call `PUT /api/users/{id}/employee-link` as an admin. The account and employee record emails must match; registration cannot create privileged roles.
+- Set Java `spring.jpa.hibernate.ddl-auto=validate` (the repository default) and apply reviewed versioned migrations before rollout. Back up PostgreSQL and test migrations against a recent restore first.
+- Keep .NET, Python, PostgreSQL, and PHP reporting on private service networking. PHP's report endpoint requires `X-Internal-Service-Token`; the Java admin-only report proxy supplies it. Do not publish the token to browser code or expose PHP reporting publicly.
+- Set HTTPS origins for `FRONTEND_URL`, Java's service URLs, and frontend `VITE_API_BASE_URL` / `VITE_REPORTING_SERVICE_URL`. Configure TLS for database connections and `DB_SSLMODE=verify-full` where certificates allow.
+- Configure `RESEND_API_KEY` and `MAIL_FROM` only if password reset email delivery is enabled. Keep database backups, restore procedures, health checks and log retention configured by the hosting environment.
+- Do not auto-deploy production from this repository workflow. CI validates source; production rollout requires a reviewed PR, migration preflight, backup and operator release.
+
 ### Frontend environment variables
 
 | Variable | Purpose |
@@ -1072,12 +1091,13 @@ Use `frontend/.env.example` as a reference for local development. Set production
 | `DB_PASSWORD` | Database password |
 | `DB_SSLMODE` | PostgreSQL SSL mode; use `require` for Supabase |
 | `FRONTEND_URL` | Allowed frontend origin for CORS |
+| `INTERNAL_SERVICE_TOKEN` | Shared secret required for the reporting endpoint |
 
 For Render deployment, select Docker and use the repository root as the build context. Set the Dockerfile path to `php-reporting/Dockerfile`.
 
 Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE`, and `FRONTEND_URL` in Render environment settings. Use your Supabase connection details and keep the password private.
 
-The service health endpoint is `/`, and complaint statistics are available at `/reports.php`.
+The service health endpoint is `/health`, and complaint statistics are available at `/reports.php` with the `X-Internal-Service-Token` header. In production, the browser should request the Java admin-only reporting proxy.
 
 Configure credentials and secrets in the hosting provider's environment settings. Never commit passwords, tokens, or production secrets to Git.
 
@@ -1095,11 +1115,12 @@ Configure credentials and secrets in the hosting provider's environment settings
 | `MAIL_FROM` | Verified Resend sender, for example `SmartServiceX <no-reply@example.com>` |
 | `ASSIGNMENT_SERVICE_URL` | Deployed .NET assignment service base URL |
 | `CLASSIFICATION_SERVICE_URL` | Deployed Python classification service base URL |
+| `INTERNAL_SERVICE_TOKEN` | Shared secret sent to internal services |
 | `PORT` | Port assigned by the hosting platform |
 
 Set these variables in the backend hosting provider's environment settings. Use a sufficiently long, randomly generated JWT secret compatible with the application's signing algorithm. Do not commit secrets to Git.
 
-Password reset uses `POST /api/auth/forgot-password` and `POST /api/auth/reset-password`. The API returns the same generic message for registered and unknown addresses. Reset tokens are random, stored as SHA-256 hashes, expire after 15 minutes, and are single-use. Password reset increments the user's `token_version`, invalidating previously issued JWTs. Hibernate's existing `ddl-auto=update` setting adds the column with a zero default, so existing users and tokens remain compatible; no manual SQL is required.
+Password reset uses `POST /api/auth/forgot-password` and `POST /api/auth/reset-password`. The API returns the same generic message for registered and unknown addresses. Reset tokens are random, stored as SHA-256 hashes, expire after 15 minutes, and are single-use. Password reset increments the user's `token_version`, invalidating previously issued JWTs. Hibernate schema auto-update is disabled; use a reviewed migration when changing production schema.
 
 Set the Vercel frontend origin (without a trailing slash) as `FRONTEND_URL`. Set `VITE_API_BASE_URL` in Vercel to the Render API base ending in `/api`; locally, `frontend/.env.example` supplies `http://localhost:8080/api`. `VITE_API_URL` remains supported for deployments that provide the host without `/api`.
 
@@ -1127,6 +1148,7 @@ The .NET 10 service manages employees and assignments using Entity Framework Cor
 - Dockerfile: `dotnet-service/Dockerfile`
 - Database configuration: `ConnectionStrings__DefaultConnection`
 - Frontend CORS origin: `FRONTEND_URL`
+- Internal API credential: `INTERNAL_SERVICE_TOKEN`
 - Tables managed by this service: `Employees` and `Assignments`
 
 For Render deployment, select Docker and set the Dockerfile path to `dotnet-service/Dockerfile` from the repository root.

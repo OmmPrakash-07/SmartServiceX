@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class UserService {
@@ -19,29 +21,34 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final ComplaintService complaintService;
+    private final ConcurrentHashMap<String, LoginAttempt> loginAttempts = new ConcurrentHashMap<>();
+    private record LoginAttempt(AtomicInteger count, long windowStart) {}
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService
+            JwtService jwtService,
+            ComplaintService complaintService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.complaintService = complaintService;
     }
 
     public UserResponseDTO createUser(UserCreateRequestDTO request) {
 
         if (request.getRole() != null &&
-                (request.getRole().name().equals("ADMIN") ||
-                 request.getRole().name().equals("EMPLOYEE"))) {
+                !request.getRole().name().equals("USER")) {
 
             throw new RuntimeException(
                     "Admin and Employee users cannot be created through public registration"
             );
         }
+        String normalizedEmail = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
 
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new RuntimeException("Email already registered");
         }
 
@@ -50,7 +57,7 @@ public class UserService {
 
         User user = new User(
                 request.getName(),
-                request.getEmail(),
+                normalizedEmail,
                 encodedPassword,
                 request.getRole()
         );
@@ -61,19 +68,20 @@ public class UserService {
     }
 
     public LoginResponseDTO login(LoginRequestDTO request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        String attemptKey = normalizedEmail;
+        long now = System.currentTimeMillis();
+        LoginAttempt attempts = loginAttempts.compute(attemptKey, (key, previous) ->
+                previous == null || now - previous.windowStart() >= 60_000
+                        ? new LoginAttempt(new AtomicInteger(), now) : previous);
+        if (attempts.count().get() >= 10) throw new org.springframework.security.authentication.LockedException("Too many login attempts. Try again later.");
 
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() ->
-                        new RuntimeException("Invalid email or password"));
-
-        if (!passwordEncoder.matches(
-                request.getPassword(),
-                user.getPassword()
-        )) {
-            throw new RuntimeException(
-                    "Invalid email or password"
-            );
+        User user = userRepository.findByEmail(normalizedEmail).orElse(null);
+        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            attempts.count().incrementAndGet();
+            throw new RuntimeException("Invalid email or password");
         }
+        loginAttempts.remove(attemptKey);
 
         String token = jwtService.generateToken(
                 user.getId(),
@@ -108,6 +116,18 @@ public class UserService {
                         new RuntimeException("User not found"));
 
         return mapToDTO(user);
+    }
+
+    public boolean isSelf(Long id, String email) {
+        return userRepository.findById(id).map(user -> user.getEmail().equals(email)).orElse(false);
+    }
+
+    public boolean isSelf(Long id, com.smartservice.backend.security.UserPrincipal principal) {
+        return principal != null && id.equals(principal.userId());
+    }
+
+    public void linkEmployee(String email, Integer employeeId) {
+        complaintService.linkEmployee(email, employeeId);
     }
 
     private UserResponseDTO mapToDTO(User user) {

@@ -5,8 +5,23 @@ header("Access-Control-Allow-Origin: " . $frontendOrigin);
 header("Access-Control-Allow-Methods: GET, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization");
 
-if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
+$expectedToken = getenv("INTERNAL_SERVICE_TOKEN") ?: "";
+$suppliedToken = $_SERVER["HTTP_X_INTERNAL_SERVICE_TOKEN"] ?? "";
+if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "OPTIONS") {
     http_response_code(204);
+    exit;
+}
+
+if (($_SERVER["REQUEST_URI"] ?? "") === "/health") {
+    header("Content-Type: application/json");
+    echo json_encode(["status" => "healthy"]);
+    exit;
+}
+
+if ($expectedToken === "" || !hash_equals($expectedToken, $suppliedToken)) {
+    http_response_code(401);
+    header("Content-Type: application/json");
+    echo json_encode(["message" => "Unauthorized"]);
     exit;
 }
 

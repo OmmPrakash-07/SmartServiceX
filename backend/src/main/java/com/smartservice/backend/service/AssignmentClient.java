@@ -8,7 +8,8 @@ import org.springframework.web.client.RestClient;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.HashMap;
+import java.util.Map;
+import java.time.Duration;
 
 @Service
 public class AssignmentClient {
@@ -18,8 +19,21 @@ public class AssignmentClient {
     @Value("${assignment.service.url}")
     private String assignmentServiceUrl;
 
+    @Value("${internal.service.token:}")
+    private String internalToken;
+
+    private RestClient.RequestHeadersSpec<?> secure(RestClient.RequestHeadersSpec<?> request) {
+        if (internalToken == null || internalToken.isBlank()) {
+            throw new IllegalStateException("INTERNAL_SERVICE_TOKEN must be configured");
+        }
+        return request.header("X-Internal-Service-Token", internalToken);
+    }
+
     public AssignmentClient(RestClient.Builder builder) {
-        this.restClient = builder.build();
+        var requestFactory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(3));
+        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+        this.restClient = builder.requestFactory(requestFactory).build();
     }
 
     public AssignmentResponseDTO autoAssign(
@@ -31,13 +45,13 @@ public class AssignmentClient {
                         complaintId,
                         department);
 
-        return restClient
+        return secure(restClient
                 .post()
                 .uri(
                         assignmentServiceUrl
                                 + "/api/assignments/auto"
                 )
-                .body(request)
+                .body(request))
                 .retrieve()
                 .body(AssignmentResponseDTO.class);
     }
@@ -45,13 +59,20 @@ public class AssignmentClient {
     public AssignmentResponseDTO getAssignmentByComplaintId(
             Long complaintId) {
 
-        return restClient
+        return secure(restClient
                 .get()
                 .uri(
                         assignmentServiceUrl
                                 + "/api/assignments/complaint/"
                                 + complaintId
-                )
+                ))
+                .retrieve()
+                .body(AssignmentResponseDTO.class);
+    }
+
+    public AssignmentResponseDTO getAssignmentByComplaintIdFromId(Long assignmentId) {
+        return secure(restClient.get()
+                .uri(assignmentServiceUrl + "/api/assignments/" + assignmentId))
                 .retrieve()
                 .body(AssignmentResponseDTO.class);
     }
@@ -62,12 +83,12 @@ public class AssignmentClient {
     public List<AssignmentResponseDTO> getAllAssignments() {
 
         AssignmentResponseDTO[] assignments =
-                restClient
+                secure(restClient
                         .get()
                         .uri(
                                 assignmentServiceUrl
                                         + "/api/assignments"
-                        )
+                        ))
                         .retrieve()
                         .body(AssignmentResponseDTO[].class);
 
@@ -78,12 +99,20 @@ public class AssignmentClient {
         return Arrays.asList(assignments);
     }
 
+    public List<AssignmentResponseDTO> getAssignmentsByEmployee(Integer employeeId) {
+        AssignmentResponseDTO[] assignments = secure(restClient.get()
+                .uri(assignmentServiceUrl + "/api/assignments/employee/" + employeeId))
+                .retrieve().body(AssignmentResponseDTO[].class);
+        return assignments == null ? List.of() : Arrays.asList(assignments);
+    }
+
     public AssignmentResponseDTO updateAssignmentStatus(
             Long assignmentId,
-            String status
+            String status,
+            Integer employeeId
     ) {
 
-        return restClient
+        return secure(restClient
                 .put()
                 .uri(
                         assignmentServiceUrl
@@ -91,11 +120,22 @@ public class AssignmentClient {
                                 + assignmentId
                                 + "/status"
                 )
-                .body(
-                        new HashMap<String, String>() {{
-                            put("status", status);
-                        }}
-                )
+                .body(Map.of("status", status, "employeeId", employeeId)))
+                .retrieve()
+                .body(AssignmentResponseDTO.class);
+    }
+
+    public AssignmentResponseDTO assignManually(Long complaintId, Integer employeeId) {
+        return secure(restClient.post()
+                .uri(assignmentServiceUrl + "/api/assignments")
+                .body(java.util.Map.of("complaintId", complaintId, "employeeId", employeeId)))
+                .retrieve()
+                .body(AssignmentResponseDTO.class);
+    }
+
+    public AssignmentResponseDTO reopenAssignment(long complaintId) {
+        return secure(restClient.post()
+                .uri(assignmentServiceUrl + "/api/assignments/complaint/" + complaintId + "/reopen"))
                 .retrieve()
                 .body(AssignmentResponseDTO.class);
     }
@@ -103,9 +143,9 @@ public class AssignmentClient {
     public List<AssignmentResponseDTO.EmployeeResponseDTO> getAllEmployees() {
 
         AssignmentResponseDTO.EmployeeResponseDTO[] employees =
-                restClient
+                secure(restClient
                         .get()
-                        .uri(assignmentServiceUrl + "/api/employees")
+                        .uri(assignmentServiceUrl + "/api/employees"))
                         .retrieve()
                         .body(AssignmentResponseDTO.EmployeeResponseDTO[].class);
 

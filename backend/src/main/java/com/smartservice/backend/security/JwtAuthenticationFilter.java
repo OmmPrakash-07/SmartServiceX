@@ -14,6 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 import com.smartservice.backend.repository.UserRepository;
+import org.springframework.security.core.userdetails.UserDetails;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -35,35 +36,41 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
-        if (authHeader == null ||
-                !authHeader.startsWith("Bearer ")) {
+        if (authHeader == null) {
 
             filterChain.doFilter(request, response);
+            return;
+        }
+
+        if (!authHeader.startsWith("Bearer ")) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
             return;
         }
 
         String token = authHeader.substring(7);
 
         if (!jwtService.isTokenValid(token)) {
-
-            filterChain.doFilter(request, response);
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
             return;
         }
 
-        String email = jwtService.extractEmail(token);
-
+        String email = jwtService.extractEmail(token).trim().toLowerCase(java.util.Locale.ROOT);
         var user = users.findByEmail(email);
         if (user.isEmpty() || !jwtService.isTokenValidForUser(token, user.get())) {
-            filterChain.doFilter(request, response);
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
             return;
         }
 
-        String role = jwtService.extractRole(token);
+        String role = user.get().getRole().name();
+        if (jwtService.extractRole(token) == null || !jwtService.extractRole(token).equals(role)) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
+            return;
+        }
 
-        if (SecurityContextHolder
-                .getContext()
-                .getAuthentication() == null) {
-
+        if (SecurityContextHolder.getContext().getAuthentication() != null) {
+            filterChain.doFilter(request, response);
+            return;
+        }
             var authorities = List.of(
                     new SimpleGrantedAuthority(
                             "ROLE_" + role
@@ -72,7 +79,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             var authentication =
                     new UsernamePasswordAuthenticationToken(
-                            email,
+                            new UserPrincipal(user.get().getId(), email, user.get().getRole().name(), user.get().getEmployeeId()),
                             null,
                             authorities
                     );
@@ -80,8 +87,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder
                     .getContext()
                     .setAuthentication(authentication);
-        }
-
         filterChain.doFilter(request, response);
     }
 }

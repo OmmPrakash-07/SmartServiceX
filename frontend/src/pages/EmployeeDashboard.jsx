@@ -6,7 +6,7 @@ import {
   CheckCircle,
 } from "lucide-react";
 import api from "../services/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function EmployeeDashboard() {
   const { user } = useAuth();
@@ -22,16 +22,12 @@ function EmployeeDashboard() {
         setError("");
 
         const assignmentResponse =
-          await api.get("/assignments");
+          await api.get("/assignments/mine");
 
         const allAssignments =
           assignmentResponse.data || [];
 
-        const myAssignments = allAssignments.filter(
-          (assignment) =>
-            assignment.employee?.email?.toLowerCase() ===
-            user?.email?.toLowerCase()
-        );
+        const myAssignments = allAssignments;
 
         setAssignments(myAssignments);
 

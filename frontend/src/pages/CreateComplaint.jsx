@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
-import { useAuth } from "../context/AuthContext";
 
 function CreateComplaint() {
-  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [title, setTitle] = useState("");
@@ -20,7 +18,7 @@ function CreateComplaint() {
 
     try {
       const response = await api.post(
-        `/complaints?userId=${user.id}`,
+        "/complaints",
         {
           title,
           description,

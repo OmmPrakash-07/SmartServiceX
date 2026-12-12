@@ -12,10 +12,14 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.security.core.Authentication;
+import com.smartservice.backend.security.UserPrincipal;
 
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
+
+    public record EmployeeLinkRequest(@jakarta.validation.constraints.NotNull Integer employeeId) {}
 
     private final UserService userService;
 
@@ -55,7 +59,16 @@ public class UserController {
         );
     }
 
+    @PutMapping("/{id}/employee-link")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> linkEmployee(@PathVariable Long id, @Valid @RequestBody EmployeeLinkRequest request) {
+        UserResponseDTO account = userService.getUserById(id);
+        userService.linkEmployee(account.getEmail(), request.employeeId());
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or @userService.isSelf(#id, principal)")
     public ResponseEntity<UserResponseDTO> getUserById(
             @PathVariable Long id
     ) {

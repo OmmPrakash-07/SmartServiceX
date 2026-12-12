@@ -11,8 +11,10 @@ import com.smartservice.backend.entity.Priority;
 import com.smartservice.backend.entity.User;
 import com.smartservice.backend.repository.ComplaintRepository;
 import com.smartservice.backend.repository.UserRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.util.List;
 
@@ -39,14 +41,90 @@ public class ComplaintService {
         this.classificationClient = classificationClient;
     }
 
+    public Integer getEmployeeId(String email) {
+        User user = userRepository.findByEmail(email).orElseThrow();
+        if (user.getEmployeeId() == null) {
+            throw new AccessDeniedException("Employee account is not linked to an employee record");
+        }
+        return user.getEmployeeId();
+    }
+
+    public void assertManualAssignmentAllowed(Long id) {
+        Complaint complaint = getComplaintEntityById(id);
+        if (complaint.getStatus() != ComplaintStatus.OPEN && complaint.getStatus() != ComplaintStatus.REOPENED) {
+            throw new IllegalArgumentException("Only open or reopened complaints can be assigned");
+        }
+    }
+
+    public void assertComplaintAccess(Long id, String email) {
+        Complaint complaint = getComplaintEntityById(id);
+        User requester = userRepository.findByEmail(email).orElseThrow();
+        if (requester.getRole() == com.smartservice.backend.entity.Role.ADMIN) return;
+        if (requester.getRole() == com.smartservice.backend.entity.Role.EMPLOYEE && requester.getEmployeeId() != null) {
+            AssignmentResponseDTO assignment = assignmentClient.getAssignmentByComplaintId(id);
+            if (assignment != null && requester.getEmployeeId().equals(assignment.getEmployeeId())) return;
+        }
+        if (!complaint.getUser().getId().equals(requester.getId())) throw new AccessDeniedException("Access denied");
+    }
+
+    public void assertComplaintStatusAccess(Long id, String email, ComplaintStatus status) {
+        User requester = userRepository.findByEmail(email).orElseThrow();
+        if (requester.getRole() == com.smartservice.backend.entity.Role.ADMIN) return;
+        if (status == ComplaintStatus.REOPENED) {
+            if (complaintRepository.findById(id).filter(c -> c.getUser().getId().equals(requester.getId())).isPresent()) return;
+            throw new AccessDeniedException("Access denied");
+        }
+        if (requester.getRole() == com.smartservice.backend.entity.Role.EMPLOYEE) {
+            assertComplaintAccess(id, email);
+            return;
+        }
+        throw new AccessDeniedException("Access denied");
+    }
+
+    @Transactional
+    public void linkEmployee(String email, Integer employeeId) {
+        User user = userRepository.findByEmail(email).orElseThrow();
+        if (user.getRole() != com.smartservice.backend.entity.Role.EMPLOYEE) {
+            throw new IllegalArgumentException("Only employee accounts can be linked");
+        }
+        if (!assignmentClient.getAllEmployees().stream().anyMatch(e -> employeeId.equals(e.getId()))) {
+            throw new IllegalArgumentException("Employee record not found");
+        }
+        var employee = assignmentClient.getAllEmployees().stream().filter(e -> employeeId.equals(e.getId())).findFirst().orElseThrow();
+        if (!user.getEmail().equalsIgnoreCase(employee.getEmail())) {
+            throw new AccessDeniedException("Employee account email must match the employee record");
+        }
+        user.setEmployeeId(employeeId);
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ComplaintResponseDTO createComplaint(
             ComplaintCreateRequestDTO request,
-            Long userId
+            String email,
+            String idempotencyKey
     ) {
 
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByEmail(email.trim().toLowerCase(java.util.Locale.ROOT))
                 .orElseThrow(() ->
                         new RuntimeException("User not found"));
+
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            var existing = complaintRepository.findByIdempotencyKey(idempotencyKey);
+            if (existing.isPresent()) {
+                if (!existing.get().getUser().getId().equals(user.getId())) throw new AccessDeniedException("Idempotency key already belongs to another account");
+                Complaint existingComplaint = existing.get();
+                if (existingComplaint.getStatus() == ComplaintStatus.OPEN) {
+                    String department = departmentMappingService.getDepartment(existingComplaint.getCategory());
+                    AssignmentResponseDTO assignment = assignmentClient.autoAssign(existingComplaint.getId(), department);
+                    if (assignment == null || assignment.getComplaintId() == null || !assignment.getComplaintId().equals(existingComplaint.getId())) {
+                        throw new IllegalStateException("Assignment service returned an invalid assignment response");
+                    }
+                    existingComplaint.setStatus(ComplaintStatus.ASSIGNED);
+                    existingComplaint = complaintRepository.save(existingComplaint);
+                }
+                return mapToDTO(existingComplaint);
+            }
+        }
 
         /*
          * Classify the complaint using the Python
@@ -74,8 +152,8 @@ public class ComplaintService {
 
         complaint.setStatus(ComplaintStatus.OPEN);
 
-        Complaint savedComplaint =
-                complaintRepository.save(complaint);
+        complaint.setIdempotencyKey(idempotencyKey);
+        Complaint savedComplaint = complaintRepository.save(complaint);
 
         /*
          * Determine the department from the classified
@@ -90,10 +168,13 @@ public class ComplaintService {
          * Automatically assign the complaint
          * through the C# Assignment Service.
          */
-        assignmentClient.autoAssign(
-                savedComplaint.getId(),
-                department
-        );
+        AssignmentResponseDTO assignment = assignmentClient.autoAssign(savedComplaint.getId(), department);
+        if (assignment == null || assignment.getComplaintId() == null || !assignment.getComplaintId().equals(savedComplaint.getId())) {
+            throw new IllegalStateException("Assignment service returned an invalid assignment response");
+        }
+
+        savedComplaint.setStatus(ComplaintStatus.ASSIGNED);
+        savedComplaint = complaintRepository.save(savedComplaint);
 
         return mapToDTO(savedComplaint);
     }
@@ -108,17 +189,28 @@ public class ComplaintService {
     }
 
     @Transactional(readOnly = true)
-    public ComplaintResponseDTO getComplaintById(Long id) {
+    public ComplaintResponseDTO getComplaintById(Long id, String email) {
 
         Complaint complaint = getComplaintEntityById(id);
+        User requester = userRepository.findByEmail(email).orElseThrow();
+        if (requester.getRole() != com.smartservice.backend.entity.Role.ADMIN
+                && requester.getRole() != com.smartservice.backend.entity.Role.EMPLOYEE
+                && !complaint.getUser().getId().equals(requester.getId())) {
+            throw new AccessDeniedException("Access denied");
+        }
 
         return mapToDTO(complaint);
     }
 
     @Transactional(readOnly = true)
     public List<ComplaintResponseDTO> getComplaintsByUser(
-            Long userId
+            Long userId, String email
     ) {
+
+        User requester = userRepository.findByEmail(email).orElseThrow();
+        if (!requester.getId().equals(userId) && requester.getRole() != com.smartservice.backend.entity.Role.ADMIN) {
+            throw new AccessDeniedException("Access denied");
+        }
 
         if (!userRepository.existsById(userId)) {
             throw new RuntimeException("User not found");
@@ -134,8 +226,10 @@ public class ComplaintService {
      * Get assignment details from the C# Assignment Service.
      */
     public AssignmentResponseDTO getAssignmentByComplaintId(
-            Long complaintId
+            Long complaintId, String email
     ) {
+
+        requireOwnerOrAdmin(getComplaintEntityById(complaintId), email);
 
         return assignmentClient.getAssignmentByComplaintId(
                 complaintId
@@ -152,17 +246,66 @@ public class ComplaintService {
 
     public ComplaintResponseDTO updateStatus(
             Long id,
-            ComplaintStatus status
+            ComplaintStatus status,
+            String email
     ) {
 
         Complaint complaint = getComplaintEntityById(id);
-
+        User requester = userRepository.findByEmail(email).orElseThrow();
+        if (status == ComplaintStatus.REOPENED) {
+            if (requester.getRole() != com.smartservice.backend.entity.Role.ADMIN
+                    && !complaint.getUser().getId().equals(requester.getId())) {
+                throw new AccessDeniedException("Access denied");
+            }
+            if (complaint.getStatus() != ComplaintStatus.RESOLVED && complaint.getStatus() != ComplaintStatus.CLOSED) {
+                throw new IllegalArgumentException("Only resolved complaints can be reopened");
+            }
+            assignmentClient.reopenAssignment(id);
+        } else if (requester.getRole() != com.smartservice.backend.entity.Role.ADMIN
+                && requester.getRole() != com.smartservice.backend.entity.Role.EMPLOYEE) {
+            throw new AccessDeniedException("Access denied");
+        }
+        if (status == ComplaintStatus.CLOSED && requester.getRole() == com.smartservice.backend.entity.Role.EMPLOYEE) {
+            throw new AccessDeniedException("Only an administrator or complaint owner may close a complaint");
+        }
+        boolean valid = status == ComplaintStatus.REOPENED
+                || (switch (status) {
+            case CLOSED -> complaint.getStatus() == ComplaintStatus.RESOLVED;
+            case REOPENED -> complaint.getStatus() == ComplaintStatus.RESOLVED || complaint.getStatus() == ComplaintStatus.CLOSED;
+            case IN_PROGRESS -> complaint.getStatus() == ComplaintStatus.ASSIGNED || complaint.getStatus() == ComplaintStatus.REOPENED;
+            case ASSIGNED -> complaint.getStatus() == ComplaintStatus.OPEN || complaint.getStatus() == ComplaintStatus.REOPENED;
+            default -> false;
+        });
+        if (!valid) {
+            throw new IllegalArgumentException("Invalid complaint status transition");
+        }
         complaint.setStatus(status);
 
         Complaint updatedComplaint =
                 complaintRepository.save(complaint);
 
         return mapToDTO(updatedComplaint);
+    }
+
+    public ComplaintResponseDTO updateStatus(Long id, ComplaintStatus status) {
+        Complaint complaint = getComplaintEntityById(id);
+        boolean valid = switch (status) {
+            case ASSIGNED -> complaint.getStatus() == ComplaintStatus.OPEN || complaint.getStatus() == ComplaintStatus.REOPENED;
+            case IN_PROGRESS -> complaint.getStatus() == ComplaintStatus.ASSIGNED || complaint.getStatus() == ComplaintStatus.REOPENED;
+            case RESOLVED -> complaint.getStatus() == ComplaintStatus.IN_PROGRESS;
+            default -> false;
+        };
+        if (!valid) throw new IllegalArgumentException("Invalid complaint status transition");
+        complaint.setStatus(status);
+        return mapToDTO(complaintRepository.save(complaint));
+    }
+
+    private void requireOwnerOrAdmin(Complaint complaint, String email) {
+        User requester = userRepository.findByEmail(email).orElseThrow();
+        if (requester.getRole() != com.smartservice.backend.entity.Role.ADMIN
+                && !complaint.getUser().getId().equals(requester.getId())) {
+            throw new AccessDeniedException("Access denied");
+        }
     }
 
     public void deleteComplaint(Long id) {

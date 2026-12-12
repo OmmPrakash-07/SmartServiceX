@@ -1,4 +1,3 @@
-﻿import axios from "axios";
 import { useEffect, useState } from "react";
 import {
   Users,
@@ -21,7 +20,7 @@ function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadDashboard = async () => {
+  const loadDashboard = async (signal) => {
     try {
       setError("");
       setLoading(true);
@@ -33,11 +32,11 @@ function AdminDashboard() {
         employeesResponse,
         reportResponse,
       ] = await Promise.all([
-        api.get("/users"),
-        api.get("/complaints"),
-        api.get("/assignments"),
-        api.get("/assignments/employees"),
-        axios.get(import.meta.env.VITE_REPORTING_SERVICE_URL || "http://localhost:8081/reports.php"),
+        api.get("/users", { signal }),
+        api.get("/complaints", { signal }),
+        api.get("/assignments", { signal }),
+        api.get("/assignments/employees", { signal }),
+        api.get("/assignments/reports", { signal }),
       ]);
 
       setUsers(usersResponse.data || []);
@@ -50,6 +49,7 @@ function AdminDashboard() {
     } catch (err) {
       console.error("Failed to load admin dashboard:", err);
 
+      if (err.code === "ERR_CANCELED") return;
       setPhpStatus("Offline");
 
       setError(
@@ -62,7 +62,12 @@ function AdminDashboard() {
   };
 
   useEffect(() => {
-    loadDashboard();
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => loadDashboard(controller.signal), 0);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, []);
 
   const pendingAssignments = assignments.filter(

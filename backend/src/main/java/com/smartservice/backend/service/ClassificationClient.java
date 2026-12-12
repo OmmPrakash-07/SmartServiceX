@@ -8,6 +8,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 
 @Service
@@ -18,8 +19,11 @@ public class ClassificationClient {
     @Value("${classification.service.url}")
     private String classificationServiceUrl;
 
+    @Value("${internal.service.token:}")
+    private String internalToken;
+
     public ClassificationClient() {
-        this.httpClient = HttpClient.newHttpClient();
+        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
     }
 
     public ComplaintClassificationResponseDTO classify(
@@ -46,6 +50,7 @@ public class ClassificationClient {
                                             + "/api/classify"
                             ))
                             .version(HttpClient.Version.HTTP_1_1)
+                            .timeout(Duration.ofSeconds(5))
                             .header(
                                     "Content-Type",
                                     "application/json"
@@ -54,6 +59,7 @@ public class ClassificationClient {
                                     "Accept",
                                     "application/json"
                             )
+                            .header("X-Internal-Service-Token", requireInternalToken())
                             .POST(
                                     HttpRequest.BodyPublishers
                                             .ofByteArray(bodyBytes)
@@ -73,7 +79,7 @@ public class ClassificationClient {
                         "Classification service returned HTTP "
                                 + response.statusCode()
                                 + ": "
-                                + response.body()
+                                + " (response body omitted)"
                 );
             }
 
@@ -87,6 +93,13 @@ public class ClassificationClient {
                     e
             );
         }
+    }
+
+    private String requireInternalToken() {
+        if (internalToken == null || internalToken.isBlank()) {
+            throw new IllegalStateException("INTERNAL_SERVICE_TOKEN must be configured");
+        }
+        return internalToken;
     }
 
     private ComplaintClassificationResponseDTO parseResponse(

@@ -30,5 +30,10 @@ public class SmartServiceDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.EmployeeId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Assignment>()
+            .HasIndex(a => a.ComplaintId)
+            .IsUnique();
+
     }
 }
