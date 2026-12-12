@@ -5,7 +5,7 @@ Environment: disposable Compose project `smx-phase4` with an isolated PostgreSQL
 
 ## Browser test status
 
-Playwright is configured for desktop Chromium and Pixel 7 emulation. Existing browser specs cover anonymous protected-route redirects and registration/login when an isolated API URL is supplied. A local attempt against the running frontend started the test runner but hung before any assertion/result output; it was interrupted. Therefore no Playwright scenario is counted as passed in this report. The previous GitHub Actions protected-route smoke result was passing on the earlier commit, but the Phase 4 workflow changes still need a new Actions run.
+Playwright is configured for desktop Chromium and Pixel 7 emulation. Existing browser specs cover anonymous protected-route redirects and registration/login when an isolated API URL is supplied. A local attempt against the running frontend started the test runner but hung before any assertion/result output; it was interrupted. GitHub Actions runs `49035792459` and `49035987026` passed the existing protected-route smoke job. Registration/login and the multi-role browser lifecycle are not covered by the current CI browser suite.
 
 ## API-backed lifecycle verification
 
@@ -24,4 +24,4 @@ This is API-level integration verification, not browser E2E. Employee/admin/prof
 
 ## Current browser blocker
 
-Playwright worker process did not produce assertion output in this Windows runtime despite local Chromium binaries. A rerun in GitHub Actions is needed. Browser traces and screenshots were not produced because the runner did not reach a reported test failure.
+Playwright worker process did not produce assertion output in this Windows runtime despite local Chromium binaries. GitHub Actions did pass the protected-route smoke in both Phase 4 runs. Browser traces and screenshots were not produced locally because the runner did not reach a reported test failure.

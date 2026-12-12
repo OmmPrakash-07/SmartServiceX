@@ -85,6 +85,7 @@
 - [x] Add frontend npm audit and Docker Compose image build steps to CI workflow.
 - [ ] Complete Playwright assertions locally (browser test process hung before assertions); rerun in CI.
 - [x] Validate GitHub Actions run `49035792459` for `b8cad42`; all seven jobs passed (Java, .NET build/tests, Python, PHP syntax, frontend audit/lint/build, Compose image build, and Playwright protected-route smoke).
+- [x] Validate follow-up GitHub Actions run `49035987026` for `b15ef19`; all seven jobs passed again.
 - [ ] Complete user profile editing and employee availability UI/API proxy.
 - [ ] Implement durable outbox/reconciliation for cross-service eventual consistency.
 - [ ] Complete online Java/.NET/Python dependency advisory scans; NuGet advisory feed and Docker registry TLS are inaccessible here.
