@@ -30,6 +30,9 @@ public class User {
     @Column(name = "token_version", nullable = false, columnDefinition = "bigint not null default 0")
     private long tokenVersion;
 
+    @Column(name = "employee_id", unique = true)
+    private Integer employeeId;
+
     public User() {
     }
 
@@ -99,4 +102,8 @@ public class User {
     public long getTokenVersion() { return tokenVersion; }
 
     public void setTokenVersion(long tokenVersion) { this.tokenVersion = tokenVersion; }
+
+    public Integer getEmployeeId() { return employeeId; }
+
+    public void setEmployeeId(Integer employeeId) { this.employeeId = employeeId; }
 }

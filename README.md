@@ -354,7 +354,7 @@ The Java Spring Boot service manages complaints.
 ## Create Complaint
 
 ```http
-POST /api/complaints?userId={userId}
+POST /api/complaints
 ```
 
 Example:
@@ -1059,13 +1059,14 @@ If you find **SmartServiceX** useful or interesting, consider giving the reposit
 3. Run the Vite client from `frontend` with `npm ci && npm run dev`; use `frontend/.env.example` for its API URLs.
 4. The Java API is available at `http://localhost:8080/api`. Assignment, classification, and database ports are internal to Compose.
 
-The Java Flyway migration baseline must be applied to a new database before Hibernate validation. For a database created by the former Hibernate auto-update behavior, baseline the existing schema at version 1 after reviewing it against `database/schema.sql`; do not let Flyway replay the initial schema over an existing installation. The .NET EF migration is not run automatically; apply it as an explicit reviewed release step. The uniqueness migration can fail if the database already contains repeated `ComplaintId` values; inspect and resolve duplicates with an approved data-preserving plan before applying it.
+The Java Flyway migration baseline must be applied to a new database before Hibernate validation. For a database created by the former Hibernate auto-update behavior, first capture a backup and run `database/check_java_schema.sql`; compare every existing column, type, nullability, constraint and index with the migration/reference schema. Then baseline Flyway at version 1 using an operator-reviewed command; never replay the initial schema over an existing installation. To roll back Java schema versions, use a tested restore from backup or a forward-only compensating migration; do not run destructive `flyway clean` in production. The .NET EF migration is not run automatically; apply it as an explicit reviewed release step. Before applying its uniqueness migration, run `database/check_duplicate_assignment_complaint_ids.sql`; expected result is zero rows. If duplicates exist, preserve all records and prepare an approved reconciliation plan. Rollback of the index migration drops only the index, not data. Both service migrations must be tested against a disposable database and backup before production rollout.
 
 ### Production release notes
 
 - Configure all variables in the platform's secret manager. Use different long random `JWT_SECRET` and `INTERNAL_SERVICE_TOKEN` values in every environment; share the internal token only among Java, .NET, Python and PHP services that need it.
+- Create Java EMPLOYEE accounts through trusted administrative provisioning, create matching .NET employee records, then call `PUT /api/users/{id}/employee-link` as an admin. The account and employee record emails must match; registration cannot create privileged roles.
 - Set Java `spring.jpa.hibernate.ddl-auto=validate` (the repository default) and apply reviewed versioned migrations before rollout. Back up PostgreSQL and test migrations against a recent restore first.
-- Keep .NET, Python, PostgreSQL, and PHP reporting on private service networking. PHP's report endpoint requires `Authorization: Bearer <INTERNAL_SERVICE_TOKEN>`; expose it only to the admin API/client path, and avoid public access.
+- Keep .NET, Python, PostgreSQL, and PHP reporting on private service networking. PHP's report endpoint requires `X-Internal-Service-Token`; the Java admin-only report proxy supplies it. Do not publish the token to browser code or expose PHP reporting publicly.
 - Set HTTPS origins for `FRONTEND_URL`, Java's service URLs, and frontend `VITE_API_BASE_URL` / `VITE_REPORTING_SERVICE_URL`. Configure TLS for database connections and `DB_SSLMODE=verify-full` where certificates allow.
 - Configure `RESEND_API_KEY` and `MAIL_FROM` only if password reset email delivery is enabled. Keep database backups, restore procedures, health checks and log retention configured by the hosting environment.
 - Do not auto-deploy production from this repository workflow. CI validates source; production rollout requires a reviewed PR, migration preflight, backup and operator release.
@@ -1096,7 +1097,7 @@ For Render deployment, select Docker and use the repository root as the build co
 
 Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE`, and `FRONTEND_URL` in Render environment settings. Use your Supabase connection details and keep the password private.
 
-The service health endpoint is `/`, and complaint statistics are available at `/reports.php` with the internal bearer token.
+The service health endpoint is `/health`, and complaint statistics are available at `/reports.php` with the `X-Internal-Service-Token` header. In production, the browser should request the Java admin-only reporting proxy.
 
 Configure credentials and secrets in the hosting provider's environment settings. Never commit passwords, tokens, or production secrets to Git.
 

@@ -20,6 +20,11 @@ services:
     environment:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
     expose: ["10000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:10000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   dotnet-service:
     build:
@@ -33,6 +38,11 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     expose: ["10000"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:10000/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
 
   backend:
     build: ./backend
@@ -44,14 +54,21 @@ services:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
       ASSIGNMENT_SERVICE_URL: http://dotnet-service:10000
       CLASSIFICATION_SERVICE_URL: http://python-service:10000
+      REPORTING_SERVICE_URL: http://php-reporting:10000
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
     depends_on:
       postgres: { condition: service_healthy }
-      dotnet-service: { condition: service_started }
-      python-service: { condition: service_started }
+      dotnet-service: { condition: service_healthy }
+      python-service: { condition: service_healthy }
+      php-reporting: { condition: service_healthy }
     ports: ["8080:10000"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:10000/actuator/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
 
   php-reporting:
     build:
@@ -68,7 +85,12 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
     depends_on:
       postgres: { condition: service_healthy }
-    ports: ["8081:10000"]
+    expose: ["10000"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:10000/health') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:

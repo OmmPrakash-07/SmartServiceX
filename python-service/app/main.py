@@ -25,6 +25,11 @@ def root():
     }
 
 
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+
+
 @app.post("/api/classify")
 def classify(request: ComplaintRequest, x_internal_service_token: str | None = Header(default=None)):
     expected = os.getenv("INTERNAL_SERVICE_TOKEN", "")

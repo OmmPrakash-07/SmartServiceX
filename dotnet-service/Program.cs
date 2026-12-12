@@ -39,6 +39,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
 
 var internalToken = builder.Configuration["INTERNAL_SERVICE_TOKEN"];
 if (string.IsNullOrWhiteSpace(internalToken))
@@ -48,6 +49,11 @@ if (string.IsNullOrWhiteSpace(internalToken))
 
 app.Use(async (context, next) =>
 {
+    if (context.Request.Path == "/health")
+    {
+        await next();
+        return;
+    }
     var supplied = context.Request.Headers["X-Internal-Service-Token"].ToString();
     var expectedBytes = Encoding.UTF8.GetBytes(internalToken);
     var suppliedBytes = Encoding.UTF8.GetBytes(supplied);
@@ -58,6 +64,7 @@ app.Use(async (context, next) =>
     }
     await next();
 });
+
 
 if (app.Environment.IsDevelopment())
 {

@@ -20,6 +20,7 @@ public class EmployeesController : ControllerBase
     }
 
     [HttpPost]
+    [Consumes("application/json")]
     public async Task<IActionResult> CreateEmployee(
         CreateEmployeeRequest request
     )

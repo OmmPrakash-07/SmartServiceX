@@ -56,5 +56,31 @@ jobs:
           cache-dependency-path: python-service/requirements.txt
       - run: pip install -r requirements.txt
         working-directory: python-service
-      - run: python -m compileall app
+      - run: pytest
         working-directory: python-service
+
+  php-reporting:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - run: php -l reports.php
+        working-directory: php-reporting
+      - run: php -l config.php
+        working-directory: php-reporting
+      - run: php -l index.php
+        working-directory: php-reporting
+
+  docker-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+        env:
+          POSTGRES_DB: smart_service_db
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci-password
+          JWT_SECRET: ci-only-jwt-secret-longer-than-32-bytes
+          INTERNAL_SERVICE_TOKEN: ci-only-internal-token

@@ -1,25 +1,20 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useState } from "react";
 import api from "../services/api";
-
-const AuthContext = createContext(null);
+import { AuthContext } from "./AuthContext.js";
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
+  const [user, setUser] = useState(() => {
     const storedUser = localStorage.getItem("user");
-
     if (storedUser) {
       try {
-        setUser(JSON.parse(storedUser));
+        return JSON.parse(storedUser);
       } catch {
         localStorage.removeItem("user");
       }
     }
-
-    setLoading(false);
-  }, []);
+    return null;
+  });
+  const loading = false;
 
   const login = async (email, password) => {
     const response = await api.post("/users/login", {
@@ -67,8 +62,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }

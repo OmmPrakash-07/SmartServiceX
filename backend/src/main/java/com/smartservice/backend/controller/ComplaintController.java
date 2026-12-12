@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import org.springframework.security.core.Authentication;
+import com.smartservice.backend.security.UserPrincipal;
 
 @RestController
 @RequestMapping("/api/complaints")
@@ -28,12 +29,17 @@ public class ComplaintController {
         @PreAuthorize("hasAnyRole('USER', 'EMPLOYEE', 'ADMIN')")
         public ResponseEntity<ComplaintResponseDTO> createComplaint(
                         Authentication authentication,
+                        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                         @Valid @RequestBody ComplaintCreateRequestDTO request) {
+
+                if (idempotencyKey != null && (idempotencyKey.isBlank() || idempotencyKey.length() > 100)) {
+                        throw new IllegalArgumentException("Idempotency-Key must be 1 to 100 characters");
+                }
 
                 ComplaintResponseDTO createdComplaint =
                                 complaintService.createComplaint(
                                                 request,
-                                                authentication.getName());
+                                                ((UserPrincipal) authentication.getPrincipal()).email(), idempotencyKey);
 
                 return ResponseEntity
                                 .status(HttpStatus.CREATED)
@@ -54,8 +60,10 @@ public class ComplaintController {
                         Authentication authentication,
                         @PathVariable Long id) {
 
+                complaintService.assertComplaintAccess(id, ((UserPrincipal) authentication.getPrincipal()).email());
+
                 return ResponseEntity.ok(
-                                complaintService.getComplaintById(id, authentication.getName()));
+                                complaintService.getComplaintById(id, ((UserPrincipal) authentication.getPrincipal()).email()));
         }
 
         /*
@@ -70,8 +78,10 @@ public class ComplaintController {
                         Authentication authentication,
                         @PathVariable Long id) {
 
+                complaintService.assertComplaintAccess(id, ((UserPrincipal) authentication.getPrincipal()).email());
+
                 return ResponseEntity.ok(
-                                complaintService.getAssignmentByComplaintId(id, authentication.getName()));
+                                complaintService.getAssignmentByComplaintId(id, ((UserPrincipal) authentication.getPrincipal()).email()));
         }
 
         @GetMapping("/user/{userId}")
@@ -81,7 +91,7 @@ public class ComplaintController {
                         @PathVariable Long userId) {
 
                 return ResponseEntity.ok(
-                                complaintService.getComplaintsByUser(userId, authentication.getName()));
+                        complaintService.getComplaintsByUser(userId, ((UserPrincipal) authentication.getPrincipal()).email()));
         }
 
         @PutMapping("/{id}/status")
@@ -91,11 +101,22 @@ public class ComplaintController {
                         @PathVariable Long id,
                         @Valid @RequestBody ComplaintStatusUpdateRequestDTO request) {
 
+                if (request.getStatus() != com.smartservice.backend.entity.ComplaintStatus.REOPENED
+                        && request.getStatus() != com.smartservice.backend.entity.ComplaintStatus.IN_PROGRESS
+                        && request.getStatus() != com.smartservice.backend.entity.ComplaintStatus.RESOLVED
+                        && request.getStatus() != com.smartservice.backend.entity.ComplaintStatus.CLOSED) {
+                        throw new IllegalArgumentException("Status cannot be changed to this value directly");
+                }
+                complaintService.assertComplaintStatusAccess(id, ((UserPrincipal) authentication.getPrincipal()).email(), request.getStatus());
+                if (request.getStatus() == com.smartservice.backend.entity.ComplaintStatus.REOPENED) {
+                        complaintService.assertComplaintAccess(id, ((UserPrincipal) authentication.getPrincipal()).email());
+                }
+
                 return ResponseEntity.ok(
-                                complaintService.updateStatus(
+                        complaintService.updateStatus(
                                                 id,
                                                 request.getStatus(),
-                                                authentication.getName()));
+                                                ((UserPrincipal) authentication.getPrincipal()).email()));
         }
 
         @DeleteMapping("/{id}")

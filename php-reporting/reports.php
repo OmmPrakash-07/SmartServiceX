@@ -6,16 +6,22 @@ header("Access-Control-Allow-Methods: GET, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization");
 
 $expectedToken = getenv("INTERNAL_SERVICE_TOKEN") ?: "";
-$authorization = $_SERVER["HTTP_AUTHORIZATION"] ?? "";
-if ($expectedToken === "" || !hash_equals($expectedToken, preg_replace('/^Bearer\\s+/i', '', $authorization))) {
-    http_response_code(401);
-    header("Content-Type: application/json");
-    echo json_encode(["message" => "Unauthorized"]);
+$suppliedToken = $_SERVER["HTTP_X_INTERNAL_SERVICE_TOKEN"] ?? "";
+if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "OPTIONS") {
+    http_response_code(204);
     exit;
 }
 
-if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
-    http_response_code(204);
+if (($_SERVER["REQUEST_URI"] ?? "") === "/health") {
+    header("Content-Type: application/json");
+    echo json_encode(["status" => "healthy"]);
+    exit;
+}
+
+if ($expectedToken === "" || !hash_equals($expectedToken, $suppliedToken)) {
+    http_response_code(401);
+    header("Content-Type: application/json");
+    echo json_encode(["message" => "Unauthorized"]);
     exit;
 }
 

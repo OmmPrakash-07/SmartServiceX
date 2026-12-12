@@ -15,6 +15,8 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,6 +30,8 @@ public class PasswordResetService {
     private final PasswordEncoder encoder;
     private final EmailService emailService;
     private final SecureRandom random = new SecureRandom();
+    private final ConcurrentHashMap<String, ResetAttempt> resetAttempts = new ConcurrentHashMap<>();
+    private record ResetAttempt(AtomicInteger count, long windowStart) {}
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
@@ -45,6 +49,14 @@ public class PasswordResetService {
 
     @Transactional
     public void requestReset(String email) {
+        String key = email.trim().toLowerCase(java.util.Locale.ROOT);
+        long now = System.currentTimeMillis();
+        ResetAttempt attempt = resetAttempts.compute(key, (ignored, previous) ->
+                previous == null || now - previous.windowStart() >= 3_600_000
+                        ? new ResetAttempt(new AtomicInteger(), now) : previous);
+        if (attempt.count().incrementAndGet() > 5) {
+            return;
+        }
         users.findByEmailIgnoreCase(email.trim()).ifPresent(user -> {
             String rawToken = generateToken();
 
@@ -75,6 +87,9 @@ public class PasswordResetService {
         if (rawToken == null || rawToken.isBlank()) {
             throw new IllegalArgumentException(
                     "Invalid or expired reset link");
+        }
+        if (newPassword == null || newPassword.length() < 12 || newPassword.length() > 72) {
+            throw new IllegalArgumentException("Password must be between 12 and 72 characters");
         }
 
         PasswordResetToken token = tokens

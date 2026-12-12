@@ -10,6 +10,7 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
 
     List<Complaint> findByUserId(Long userId);
     java.util.Optional<Complaint> findByIdAndUserId(Long id, Long userId);
+    java.util.Optional<Complaint> findByIdempotencyKey(String idempotencyKey);
 
     List<Complaint> findByStatus(ComplaintStatus status);
 

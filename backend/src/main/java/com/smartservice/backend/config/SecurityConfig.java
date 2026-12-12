@@ -70,6 +70,8 @@ public class SecurityConfig {
                                 "/api/auth/reset-password"
                         ).permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+
                         .requestMatchers("/error").permitAll()
 
                         // All other endpoints require authentication

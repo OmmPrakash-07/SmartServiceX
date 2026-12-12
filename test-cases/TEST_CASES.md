@@ -21,3 +21,9 @@
 | WF-03 | Owner requests reopen after resolution | Complaint and assignment are reopened/reassigned consistently |
 | WF-04 | No employee is available | Complaint remains visible with retryable/unassigned outcome |
 | UI-01 | Exercise each route, form, action and API error state in browser | No dead controls; errors and loading states are visible |
+
+## Current executable regression coverage
+
+- Java: `JwtAuthenticationFilterTest` rejects invalid JWTs and token roles that no longer match the database; `ComplaintOwnershipTest` rejects cross-user complaint reads.
+- Python: `python-service/tests/test_classifier.py` checks classification, missing internal token and validation failures. Run with `pytest` from `python-service` after installing `requirements.txt`.
+- Frontend lint/build are CI-covered. Browser scenarios above remain manual until Playwright is installed and the complete runtime is available.

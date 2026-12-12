@@ -14,6 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 import com.smartservice.backend.repository.UserRepository;
+import org.springframework.security.core.userdetails.UserDetails;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -35,10 +36,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
-        if (authHeader == null ||
-                !authHeader.startsWith("Bearer ")) {
+        if (authHeader == null) {
 
             filterChain.doFilter(request, response);
+            return;
+        }
+
+        if (!authHeader.startsWith("Bearer ")) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
             return;
         }
 
@@ -49,7 +54,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String email = jwtService.extractEmail(token);
+        String email = jwtService.extractEmail(token).trim().toLowerCase(java.util.Locale.ROOT);
         var user = users.findByEmail(email);
         if (user.isEmpty() || !jwtService.isTokenValidForUser(token, user.get())) {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
@@ -74,7 +79,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             var authentication =
                     new UsernamePasswordAuthenticationToken(
-                            email,
+                            new UserPrincipal(user.get().getId(), email, user.get().getRole().name(), user.get().getEmployeeId()),
                             null,
                             authorities
                     );

@@ -11,6 +11,9 @@ public class Complaint {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
+
     @Column(nullable = false)
     private String title;
 
@@ -82,6 +85,9 @@ public class Complaint {
     public Long getId() {
         return id;
     }
+
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
 
     public void setId(Long id) {
         this.id = id;

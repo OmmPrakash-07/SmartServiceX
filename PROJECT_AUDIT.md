@@ -23,24 +23,27 @@ Branch: `security-hardening`
 
 ## Confirmed bugs and security issues
 
-1. Complaint creation accepts `userId` from the URL and does not bind it to the authenticated principal.
-2. Complaint/user details and user complaint lists permit cross-account IDOR. Complaint status updates and deletion lack role/ownership checks; arbitrary status changes are accepted.
-3. Assignment status updates accept any authenticated user. Assignment reads and write operations in .NET are unauthenticated, including direct auto-assignment and employee administration.
-4. Java JWT secret has a known development fallback. JWT filter treats invalid bearer tokens as anonymous and trusts the role claim instead of the current database role.
-5. Java create-complaint transaction can persist the complaint then fail assignment without a retry/reconciliation mechanism; successful assignments do not mark complaint ASSIGNED. Reopening is not implemented as a coordinated reassignment flow.
-6. .NET auto-assignment checks for existing assignment, selects an employee and saves without transaction/locking or database uniqueness, allowing duplicate complaint assignment and double allocation under concurrency. `CLOSED` is treated inconsistently as an active assignment by the duplicate check.
-7. .NET assignment status updates allow invalid state transitions and can mark an employee available while another active assignment exists.
-8. Spring Hibernate `ddl-auto=update` is enabled; no safe, versioned Java schema migration tool/configuration is present. Existing SQL schema does not fully represent current Java entities and shared service tables.
-9. CORS allows credentials with a configured origin and localhost; .NET APIs are public despite narrow CORS (CORS is not authorization). PHP reporting endpoint has no authentication and exposes aggregate complaint data to any caller.
-10. Internal Java-to-.NET/Python calls have no service authentication. Direct network exposure therefore allows service impersonation/abuse.
+1. Complaint assignment and Java complaint state span two services without an outbox/saga. An OPEN complaint remains persisted when assignment is unavailable; same-key retry now retries the assignment. Cross-service recovery still requires operational monitoring/retry.
+2. Java and .NET schema histories may differ on legacy installations. Existing Java schemas require careful Flyway baselining; the .NET unique assignment migration requires a zero-duplicate preflight and is not production-applied.
+3. Login and reset throttles are in-process memory, so they reset on restart and do not coordinate across instances. Production edge/shared rate limiting is still required.
+4. Internal service authentication uses a shared static token and constant-time comparison; private networking, TLS and token rotation remain deployment requirements. This is not mutual TLS.
+
+## Phase 2 work completed
+
+- Java JWT principal includes current user ID, current DB role, and optional linked employee ID. Admin can link an employee record only when the employee email matches the Java account, and DB uniqueness prevents duplicate mapping.
+- Employee assignments are exposed through an employee-scoped endpoint; employee status mutations carry the linked employee ID and .NET verifies it against assignment ownership. Admin has manual assignment and global management access.
+- Java proxies PHP reporting through an admin-only endpoint; PHP validates a shared internal header. PHP and Python expose health routes.
+- Login and password-reset requests are rate-limited in process. These limits are per instance and reset on restart; production multi-instance throttling is still recommended.
+- Complaint submit accepts an idempotency key; assignment retry is idempotent, and the workflow validates assignment response before marking the complaint assigned.
+- A repeated idempotency key retries automatic assignment if the original complaint was saved OPEN after downstream failure.
+- Added pytest classification/input/auth tests and Java invalid-token/role mismatch/ownership regressions. Added CI jobs for PHP syntax and Compose configuration.
+- Fixed frontend lint errors through lazy auth initialization, extracted context/hook modules, and cancelable admin dashboard loading.
 
 ## Incomplete areas
 
-- Deployment and CI workflows, root Docker Compose, root safe environment template, and comprehensive tests are absent.
-- Complaint reassignment/reopen behavior and reliable status synchronization are not implemented end to end.
-- PHP report integration and page/API behavior need live configuration to verify.
-- Frontend pages can be inspected statically, but browser-based end-to-end behavior requires running services and database.
-- No PR can be prepared without pushing branch and repository host access.
+- PostgreSQL-backed migration validation, complete-stack service integration and Playwright end-to-end verification remain outstanding because the local PostgreSQL server and Docker daemon could not start in this environment.
+- PHP report integration and all page/API behavior need live configuration to verify; Python and PHP syntax/tests could not run because local runtimes are unavailable.
+- No PR was prepared because user prohibited pushing and no remote operation was authorized.
 
 ## Implementation priorities
 
@@ -55,4 +58,4 @@ Branch: `security-hardening`
 
 ## Verification notes
 
-Java tests: 9 passed. .NET build succeeded with zero warnings/errors. Frontend production build succeeded; lint reports three existing violations in `AuthContext.jsx` and `AdminDashboard.jsx`. Python compile check is blocked because Python is not installed/on PATH. `docker compose config --quiet` passed with temporary validation env values (Docker user config warning); containers were not started. Browser E2E was not run. Java authorization hardening and internal shared-token checks are implemented in the working branch, with .NET assignment locking and additive migrations. The assignment uniqueness migration must be checked against existing duplicate assignments before production migration. Java Flyway on existing installations needs an operator-reviewed baseline at version 1 after schema comparison. Manual hosted-service configuration and a GitHub push are outside this workspace and require credentials/configuration.
+Java tests: 12 passed. .NET latest build succeeded with zero warnings/errors. Frontend lint and production build succeeded. Python/PHP runtimes are unavailable. Compose syntax passes with temporary values, but Docker daemon is unavailable; no image/service/integration/E2E tests ran. A disposable PostgreSQL cluster initialized but server launch was blocked by the Windows sandbox token error, so migrations were not applied. The assignment uniqueness migration must be checked against existing duplicate assignments before production. Existing Java installations need an operator-reviewed Flyway baseline after schema inventory. In-memory rate limits are not shared across instances. Internal shared-token protection depends on private networking and token rotation; shared static tokens are not mutual TLS. Manual hosted-service configuration and a GitHub push require credentials/configuration.

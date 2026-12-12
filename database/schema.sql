@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL,
     role VARCHAR(32) NOT NULL CHECK (role IN ('USER', 'EMPLOYEE', 'ADMIN')),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    token_version BIGINT NOT NULL DEFAULT 0
+    token_version BIGINT NOT NULL DEFAULT 0,
+    employee_id INTEGER UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS complaints (
@@ -19,7 +20,8 @@ CREATE TABLE IF NOT EXISTS complaints (
     status VARCHAR(32) NOT NULL CHECK (status IN ('OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'REOPENED', 'CLOSED')),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP,
-    user_id BIGINT NOT NULL REFERENCES users(id)
+    user_id BIGINT NOT NULL REFERENCES users(id),
+    idempotency_key VARCHAR(100) UNIQUE
 );
 
 CREATE INDEX IF NOT EXISTS idx_complaints_user_id ON complaints(user_id);
