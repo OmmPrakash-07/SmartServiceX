@@ -84,8 +84,8 @@
 - [x] Rewrite README and add Phase 4, security, database, and E2E reports.
 - [x] Add frontend npm audit and Docker Compose image build steps to CI workflow.
 - [ ] Complete Playwright assertions locally (browser test process hung before assertions); rerun in CI.
-- [ ] Validate expanded GitHub workflow after push; no authenticated CLI session is available for Actions status lookup.
+- [ ] Validate expanded GitHub workflow run `49035792459` after push; frontend, Python, and PHP jobs have passed; Java, .NET, Docker build, and Playwright jobs were in progress at last check.
 - [ ] Complete user profile editing and employee availability UI/API proxy.
 - [ ] Implement durable outbox/reconciliation for cross-service eventual consistency.
 - [ ] Complete online Java/.NET/Python dependency advisory scans; NuGet advisory feed and Docker registry TLS are inaccessible here.
-- [ ] Commit/push Phase 4 after final diff and secret review.
+- [x] Review final staged diff/secrets and commit Phase 4 as `b8cad42`; push to origin and verify the remote ref matches.

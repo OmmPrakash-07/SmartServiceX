@@ -27,4 +27,6 @@ Branch: `security-hardening`
 
 ## Git status
 
-Changes are not yet committed or pushed. Final commit/push follows after the documentation/test review. Local `.env` and disposable test credential files remain ignored and are not to be staged.
+Phase 4 changes were committed as `b8cad42d2f2b11fb8b5861837e8501794ee81243` and pushed to `origin/security-hardening`; `git ls-remote` confirmed the same SHA. The pre-existing empty `python-service/tests/__init__.py` remains untracked and was intentionally not staged. Local `.env` is ignored and was not committed.
+
+GitHub Actions run `49035792459` started for the pushed commit. At report update, frontend, Python, and PHP jobs had passed; the Java, .NET, Docker image build, and Playwright jobs were still running.
