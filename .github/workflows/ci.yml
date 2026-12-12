@@ -18,6 +18,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
+      - run: npm audit --audit-level=moderate
+        working-directory: frontend
       - run: npm run lint
         working-directory: frontend
       - run: npm run build
@@ -93,12 +95,13 @@ jobs:
 
   docker-compose:
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_DB: smart_service_db
+      POSTGRES_USER: ci_user
+      POSTGRES_PASSWORD: ci-password
+      JWT_SECRET: ci-only-jwt-secret-longer-than-32-bytes
+      INTERNAL_SERVICE_TOKEN: ci-only-internal-token
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet
-        env:
-          POSTGRES_DB: smart_service_db
-          POSTGRES_USER: ci_user
-          POSTGRES_PASSWORD: ci-password
-          JWT_SECRET: ci-only-jwt-secret-longer-than-32-bytes
-          INTERNAL_SERVICE_TOKEN: ci-only-internal-token
+      - run: docker compose build --parallel

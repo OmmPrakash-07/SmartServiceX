@@ -13,7 +13,7 @@ This guide uses local-only values and a separately named Compose project. Never 
 - PHP 8.3+ with PostgreSQL extensions only when running PHP outside containers
 - PostgreSQL client tools for read-only database inspection
 
-Docker Compose builds the services and includes PostgreSQL. Keep the internal services and database on the Compose network; only the Java API is published to the host by default.
+Docker Compose builds the frontend, Java API, .NET assignment service, Python classifier, PHP reporting service, and PostgreSQL. Keep internal services and the database on the Compose network; the frontend and Java API are published to the host.
 
 ## Configure local values
 
@@ -32,11 +32,11 @@ The frontend defaults to the local Java API. Use `frontend/.env.example` as the 
 Choose a unique Compose project name so its database volume is separate from other Compose projects:
 
 ```powershell
-docker compose -p smartservicex-dev up --build -d
+docker compose -p smartservicex-dev up --build --wait
 docker compose -p smartservicex-dev ps
 ```
 
-Check service health with `docker compose -p smartservicex-dev ps` and Java at `http://localhost:8080/actuator/health`. The Compose .NET service uses `Development` and applies EF migrations at startup; this behavior is disabled in production. The local database is disposable development state. `docker compose down` stops containers and preserves the project volume. Do not remove volumes unless you have confirmed they contain only disposable local test data.
+Open the UI at `http://localhost:5173`; check Java at `http://localhost:8080/actuator/health`. The Compose .NET service uses `Development` and applies EF migrations at startup; this behavior is disabled in production. The local database is disposable development state. `docker compose -p smartservicex-dev down` stops containers and preserves the project volume. Do not remove volumes unless you have confirmed they contain only disposable local test data.
 
 Run the frontend separately:
 
@@ -66,7 +66,7 @@ npm run lint
 npm run build
 ```
 
-The repository does not yet provide seeded privileged users or a complete automated end-to-end fixture. Do not point these checks at a production database. Migration validation and test data provisioning should use the named disposable database only.
+The repository does not yet provide seeded privileged users or a complete automated end-to-end fixture. Do not point these checks at a production database. Migration validation and test data provisioning should use the named disposable database only. The project Compose stack exposes only the Java API and frontend; use `docker compose exec` for internal service inspection.
 
 ## Database migration checks
 

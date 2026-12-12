@@ -1,0 +1,9 @@
+bin
+obj
+**/bin
+**/obj
+.dotnet-appdata
+.nuget-packages
+.env
+.env.*
+!.env.example
