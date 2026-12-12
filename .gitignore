@@ -8,6 +8,8 @@ backend/target/
 # .NET
 dotnet-service/bin/
 dotnet-service/obj/
+dotnet-service/**/bin/
+dotnet-service/**/obj/
 dotnet-service/.dotnet-appdata/
 dotnet-service/.nuget-packages/
 
