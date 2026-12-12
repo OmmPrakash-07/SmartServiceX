@@ -29,7 +29,19 @@
 - [x] Add GitHub Actions CI.
 - [x] Run available builds, lint and tests and record results (results below).
 - [x] Update README, `TEST_CASES.md`, and production deployment documentation.
-- [ ] Prepare a pull request when remote access is available.
+- [ ] Prepare a pull request after the follow-up branch CI run and Phase 3 review.
+
+## Phase 3 integration
+
+- [x] Verify current branch, remote, secrets/templates and generated build paths; checkpoint Phase 2 and push to `security-hardening`.
+- [x] Add future-session branch, validation and secret-handling rules in `AGENTS.md`.
+- [ ] Add Python pytest import-path configuration identified by GitHub Actions; confirm through the next CI run.
+- [x] Fix Admin Dashboard refresh callback and guard duplicate complaint submissions with the API idempotency key.
+- [ ] Verify Docker Compose containers, readiness, and service-to-service APIs (Docker Desktop daemon is blocked by Windows service access).
+- [ ] Apply/rollback Java Flyway and .NET EF migrations against a disposable PostgreSQL database; inspect duplicates and constraints.
+- [ ] Add/run .NET tests and Playwright user/employee/admin E2E workflows.
+- [ ] Complete live frontend API, admin provisioning, employee availability and profile management review.
+- [x] Create `LOCAL_SETUP.md`, `INTEGRATION_TEST_REPORT.md`, and `PHASE_3_REPORT.md`.
 
 ## Verification results
 
@@ -44,3 +56,6 @@
 - Java runtime image now includes `curl` required by its Compose health check; idempotent complaint retries reattempt assignment when the persisted complaint is still OPEN.
 - Final `git diff --check`: **clean**; secret scan found no committed `.env` files or credential assignments.
 - Regression/build checks repeated before Phase 2 commit: Java 12/12, .NET build 0 warnings/errors, frontend lint/build pass, Compose config pass.
+- Post-push CI exposed a pytest import-path failure; explicit pytest configuration was added. Static review also found and fixed Admin Dashboard refresh passing the click event as an Axios signal, and duplicate complaint submission is now guarded with an idempotency key.
+- Commit `0c675b2` was pushed to origin; GitHub reported successful PHP, Compose, Java, .NET build and frontend jobs. The Python job failed before `pytest.ini` was added; follow-up CI is pending.
+- Docker Desktop service could not be started due Windows access permissions. Local PostgreSQL remains untouched because credentials were not configured; Python/PHP are not installed on PATH.

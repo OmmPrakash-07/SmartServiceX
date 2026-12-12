@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 
@@ -9,11 +9,16 @@ function CreateComplaint() {
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submitting = useRef(false);
+  const idempotencyKey = useRef(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting.current) return;
+    idempotencyKey.current ??= globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 
     setError("");
+    submitting.current = true;
     setLoading(true);
 
     try {
@@ -22,7 +27,8 @@ function CreateComplaint() {
         {
           title,
           description,
-        }
+        },
+        { headers: { "Idempotency-Key": idempotencyKey.current } }
       );
 
       navigate(`/complaints/${response.data.id}`);
@@ -32,6 +38,7 @@ function CreateComplaint() {
         "Failed to create complaint"
       );
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };

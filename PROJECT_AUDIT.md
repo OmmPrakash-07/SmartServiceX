@@ -41,21 +41,23 @@ Branch: `security-hardening`
 
 ## Incomplete areas
 
-- PostgreSQL-backed migration validation, complete-stack service integration and Playwright end-to-end verification remain outstanding because the local PostgreSQL server and Docker daemon could not start in this environment.
-- PHP report integration and all page/API behavior need live configuration to verify; Python and PHP syntax/tests could not run because local runtimes are unavailable.
-- No PR was prepared because user prohibited pushing and no remote operation was authorized.
+- PostgreSQL-backed migration validation, complete-stack service integration and Playwright end-to-end verification remain outstanding. Docker Desktop cannot start under current Windows service permissions.
+- Python pytest CI initially failed collection because `app` was not on the import path. `python-service/pytest.ini` now defines it; run the follow-up CI before calling the fix verified.
+- Python/PHP local runtime checks are unavailable; PHP syntax passed in GitHub Actions. No live PHP reporting integration or complete page/API behavior was verified.
+- Frontend refresh click and complaint duplicate-submit handling were corrected and lint/build passed, but dashboard/profile/admin management journeys remain incomplete or unverified.
+- Java/.NET state synchronization has no durable outbox/saga or worker. Same-key retry is supported, but unattended recovery and cross-service atomicity remain open risks.
+- In this environment the PostgreSQL service is running but credentials are not configured for safe local inspection. It was left untouched.
 
 ## Implementation priorities
 
-| Priority | Work |
+| Priority | Remaining work |
 | --- | --- |
-| P0 | Bind Java authorization to database identity; protect ownership, admin and employee operations; remove development JWT secret fallback. |
-| P0 | Authenticate internal service traffic and close direct .NET access. |
-| P1 | Make assignment atomic/idempotent; enforce legal transitions and align complaint/assignment states. |
-| P1 | Add safe PostgreSQL migration configuration without destructive data changes. |
-| P1 | Add Compose, CI, environment templates and targeted tests. |
-| P2 | Verify all pages and APIs in a configured runtime; update user/deployment docs and test cases. |
+| P0 | Add durable cross-service recovery/status reconciliation and shared rate limiting before horizontal production scale. |
+| P1 | Validate Flyway/EF migration apply and rollback on disposable PostgreSQL; check unique assignment constraints against existing rows. |
+| P1 | Run Compose services and full API integration in an authorized Docker-enabled environment; test assignment failure/retry and lifecycle synchronization. |
+| P1 | Verify Python pytest CI after the import-path correction; add .NET tests and Playwright workflows. |
+| P2 | Complete profile, employee availability, admin management, report, responsive and error-state frontend review through live workflows. |
 
 ## Verification notes
 
-Java tests: 12 passed. .NET latest build succeeded with zero warnings/errors. Frontend lint and production build succeeded. Python/PHP runtimes are unavailable. Compose syntax passes with temporary values, but Docker daemon is unavailable; no image/service/integration/E2E tests ran. A disposable PostgreSQL cluster initialized but server launch was blocked by the Windows sandbox token error, so migrations were not applied. The assignment uniqueness migration must be checked against existing duplicate assignments before production. Existing Java installations need an operator-reviewed Flyway baseline after schema inventory. In-memory rate limits are not shared across instances. Internal shared-token protection depends on private networking and token rotation; shared static tokens are not mutual TLS. Manual hosted-service configuration and a GitHub push require credentials/configuration.
+Java tests: 12 passed. .NET latest build succeeded with zero warnings/errors. Frontend lint and production build succeeded. Python/PHP runtimes are unavailable locally. Compose syntax passes with temporary values, but Docker daemon is unavailable; no image/service/integration/E2E tests ran. The installed PostgreSQL service was left untouched because credentials were not configured; an earlier disposable server startup was blocked by sandbox token restrictions. The assignment uniqueness migration must be checked against duplicate assignments before production. Existing Java installations need an operator-reviewed Flyway baseline after schema comparison. In-memory rate limits are not shared across instances. Internal shared-token protection depends on private networking and token rotation; shared static tokens are not mutual TLS. GitHub Actions on `0c675b2` passed Java, .NET, PHP, Compose and frontend checks; Python pytest failed collection and has a proposed import-path fix awaiting CI verification.

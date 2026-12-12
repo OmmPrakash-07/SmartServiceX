@@ -219,6 +219,8 @@ Complaint → RESOLVED
 * Git
 * GitHub
 
+See [LOCAL_SETUP.md](LOCAL_SETUP.md) for local-only environment setup, disposable Compose startup and test commands. See [INTEGRATION_TEST_REPORT.md](INTEGRATION_TEST_REPORT.md) for the latest verified results and environment blockers.
+
 ---
 
 # 📁 Project Structure

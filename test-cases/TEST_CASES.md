@@ -21,6 +21,8 @@
 | WF-03 | Owner requests reopen after resolution | Complaint and assignment are reopened/reassigned consistently |
 | WF-04 | No employee is available | Complaint remains visible with retryable/unassigned outcome |
 | UI-01 | Exercise each route, form, action and API error state in browser | No dead controls; errors and loading states are visible |
+| UI-02 | Refresh the Admin Dashboard | Requests complete with an AbortSignal or without cancellation; click events are not treated as request signals |
+| WF-05 | Rapidly submit the same complaint form | Duplicate clicks are blocked and the request uses one idempotency key |
 
 ## Current executable regression coverage
 
