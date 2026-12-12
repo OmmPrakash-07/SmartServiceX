@@ -5,6 +5,15 @@ header("Access-Control-Allow-Origin: " . $frontendOrigin);
 header("Access-Control-Allow-Methods: GET, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization");
 
+$expectedToken = getenv("INTERNAL_SERVICE_TOKEN") ?: "";
+$authorization = $_SERVER["HTTP_AUTHORIZATION"] ?? "";
+if ($expectedToken === "" || !hash_equals($expectedToken, preg_replace('/^Bearer\\s+/i', '', $authorization))) {
+    http_response_code(401);
+    header("Content-Type: application/json");
+    echo json_encode(["message" => "Unauthorized"]);
+    exit;
+}
+
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     http_response_code(204);
     exit;

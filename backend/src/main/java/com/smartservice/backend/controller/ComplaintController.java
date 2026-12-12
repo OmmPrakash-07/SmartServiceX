@@ -12,6 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.security.core.Authentication;
 
 @RestController
 @RequestMapping("/api/complaints")
@@ -26,13 +27,13 @@ public class ComplaintController {
         @PostMapping
         @PreAuthorize("hasAnyRole('USER', 'EMPLOYEE', 'ADMIN')")
         public ResponseEntity<ComplaintResponseDTO> createComplaint(
-                        @RequestParam Long userId,
+                        Authentication authentication,
                         @Valid @RequestBody ComplaintCreateRequestDTO request) {
 
                 ComplaintResponseDTO createdComplaint =
                                 complaintService.createComplaint(
                                                 request,
-                                                userId);
+                                                authentication.getName());
 
                 return ResponseEntity
                                 .status(HttpStatus.CREATED)
@@ -48,11 +49,13 @@ public class ComplaintController {
         }
 
         @GetMapping("/{id}")
+        @PreAuthorize("hasAnyRole('USER', 'EMPLOYEE', 'ADMIN')")
         public ResponseEntity<ComplaintResponseDTO> getComplaintById(
+                        Authentication authentication,
                         @PathVariable Long id) {
 
                 return ResponseEntity.ok(
-                                complaintService.getComplaintById(id));
+                                complaintService.getComplaintById(id, authentication.getName()));
         }
 
         /*
@@ -62,36 +65,41 @@ public class ComplaintController {
          * directly calling the C# Assignment Service.
          */
         @GetMapping("/{id}/assignment")
+        @PreAuthorize("hasAnyRole('USER', 'EMPLOYEE', 'ADMIN')")
         public ResponseEntity<AssignmentResponseDTO> getAssignmentByComplaintId(
+                        Authentication authentication,
                         @PathVariable Long id) {
 
                 return ResponseEntity.ok(
-                                complaintService.getAssignmentByComplaintId(id));
+                                complaintService.getAssignmentByComplaintId(id, authentication.getName()));
         }
 
         @GetMapping("/user/{userId}")
+        @PreAuthorize("hasAnyRole('USER', 'EMPLOYEE', 'ADMIN')")
         public ResponseEntity<List<ComplaintResponseDTO>> getComplaintsByUser(
+                        Authentication authentication,
                         @PathVariable Long userId) {
 
                 return ResponseEntity.ok(
-                                complaintService.getComplaintsByUser(userId));
+                                complaintService.getComplaintsByUser(userId, authentication.getName()));
         }
 
         @PutMapping("/{id}/status")
+        @PreAuthorize("hasAnyRole('USER', 'EMPLOYEE', 'ADMIN')")
         public ResponseEntity<ComplaintResponseDTO> updateStatus(
+                        Authentication authentication,
                         @PathVariable Long id,
                         @Valid @RequestBody ComplaintStatusUpdateRequestDTO request) {
-
-                System.out.println(
-                                "UPDATE STATUS ENDPOINT REACHED - complaintId=" + id);
 
                 return ResponseEntity.ok(
                                 complaintService.updateStatus(
                                                 id,
-                                                request.getStatus()));
+                                                request.getStatus(),
+                                                authentication.getName()));
         }
 
         @DeleteMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
         public ResponseEntity<Void> deleteComplaint(
                         @PathVariable Long id) {
 

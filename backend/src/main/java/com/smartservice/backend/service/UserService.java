@@ -33,15 +33,15 @@ public class UserService {
     public UserResponseDTO createUser(UserCreateRequestDTO request) {
 
         if (request.getRole() != null &&
-                (request.getRole().name().equals("ADMIN") ||
-                 request.getRole().name().equals("EMPLOYEE"))) {
+                !request.getRole().name().equals("USER")) {
 
             throw new RuntimeException(
                     "Admin and Employee users cannot be created through public registration"
             );
         }
+        String normalizedEmail = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
 
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new RuntimeException("Email already registered");
         }
 
@@ -50,7 +50,7 @@ public class UserService {
 
         User user = new User(
                 request.getName(),
-                request.getEmail(),
+                normalizedEmail,
                 encodedPassword,
                 request.getRole()
         );
@@ -62,7 +62,7 @@ public class UserService {
 
     public LoginResponseDTO login(LoginRequestDTO request) {
 
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository.findByEmail(request.getEmail().trim().toLowerCase(java.util.Locale.ROOT))
                 .orElseThrow(() ->
                         new RuntimeException("Invalid email or password"));
 
@@ -108,6 +108,10 @@ public class UserService {
                         new RuntimeException("User not found"));
 
         return mapToDTO(user);
+    }
+
+    public boolean isSelf(Long id, String email) {
+        return userRepository.findById(id).map(user -> user.getEmail().equals(email)).orElse(false);
     }
 
     private UserResponseDTO mapToDTO(User user) {

@@ -18,6 +18,9 @@ public class ClassificationClient {
     @Value("${classification.service.url}")
     private String classificationServiceUrl;
 
+    @Value("${internal.service.token:}")
+    private String internalToken;
+
     public ClassificationClient() {
         this.httpClient = HttpClient.newHttpClient();
     }
@@ -54,6 +57,7 @@ public class ClassificationClient {
                                     "Accept",
                                     "application/json"
                             )
+                            .header("X-Internal-Service-Token", requireInternalToken())
                             .POST(
                                     HttpRequest.BodyPublishers
                                             .ofByteArray(bodyBytes)
@@ -87,6 +91,13 @@ public class ClassificationClient {
                     e
             );
         }
+    }
+
+    private String requireInternalToken() {
+        if (internalToken == null || internalToken.isBlank()) {
+            throw new IllegalStateException("INTERNAL_SERVICE_TOKEN must be configured");
+        }
+        return internalToken;
     }
 
     private ComplaintClassificationResponseDTO parseResponse(

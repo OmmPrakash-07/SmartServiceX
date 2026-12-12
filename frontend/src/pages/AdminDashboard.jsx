@@ -26,6 +26,7 @@ function AdminDashboard() {
       setError("");
       setLoading(true);
 
+      const token = localStorage.getItem("token");
       const [
         usersResponse,
         complaintsResponse,
@@ -37,7 +38,9 @@ function AdminDashboard() {
         api.get("/complaints"),
         api.get("/assignments"),
         api.get("/assignments/employees"),
-        axios.get(import.meta.env.VITE_REPORTING_SERVICE_URL || "http://localhost:8081/reports.php"),
+        axios.get(import.meta.env.VITE_REPORTING_SERVICE_URL || "http://localhost:8081/reports.php", {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
       ]);
 
       setUsers(usersResponse.data || []);

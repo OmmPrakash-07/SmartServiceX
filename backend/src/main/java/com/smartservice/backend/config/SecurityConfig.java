@@ -1,4 +1,3 @@
-
 package com.smartservice.backend.config;
 
 import com.smartservice.backend.security.JwtAuthenticationFilter;
@@ -62,11 +61,7 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // Existing public user endpoints
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/users",
-                                "/api/users/login"
-                        ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/users", "/api/users/login").permitAll()
 
                         // Forgot and reset password endpoints
                         .requestMatchers(
@@ -74,6 +69,8 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password"
                         ).permitAll()
+
+                        .requestMatchers("/error").permitAll()
 
                         // All other endpoints require authentication
                         .anyRequest().authenticated()
@@ -92,7 +89,7 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of("http://localhost:5173", frontendUrl));
+        configuration.setAllowedOrigins(List.of(frontendUrl));
 
         configuration.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")

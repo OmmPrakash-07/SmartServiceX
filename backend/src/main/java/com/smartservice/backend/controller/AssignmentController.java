@@ -44,6 +44,7 @@ public class AssignmentController {
     }
 
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public ResponseEntity<AssignmentResponseDTO> updateAssignmentStatus(
             @PathVariable Long id,
             @RequestBody java.util.Map<String, String> request

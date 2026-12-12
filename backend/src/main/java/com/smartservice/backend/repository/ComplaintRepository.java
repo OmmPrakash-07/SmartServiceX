@@ -9,6 +9,7 @@ import java.util.List;
 public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
 
     List<Complaint> findByUserId(Long userId);
+    java.util.Optional<Complaint> findByIdAndUserId(Long id, Long userId);
 
     List<Complaint> findByStatus(ComplaintStatus status);
 

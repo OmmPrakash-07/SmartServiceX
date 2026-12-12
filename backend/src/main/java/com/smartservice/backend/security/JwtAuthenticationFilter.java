@@ -45,25 +45,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
 
         if (!jwtService.isTokenValid(token)) {
-
-            filterChain.doFilter(request, response);
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
             return;
         }
 
         String email = jwtService.extractEmail(token);
-
         var user = users.findByEmail(email);
         if (user.isEmpty() || !jwtService.isTokenValidForUser(token, user.get())) {
-            filterChain.doFilter(request, response);
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
             return;
         }
 
-        String role = jwtService.extractRole(token);
+        String role = user.get().getRole().name();
+        if (jwtService.extractRole(token) == null || !jwtService.extractRole(token).equals(role)) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
+            return;
+        }
 
-        if (SecurityContextHolder
-                .getContext()
-                .getAuthentication() == null) {
-
+        if (SecurityContextHolder.getContext().getAuthentication() != null) {
+            filterChain.doFilter(request, response);
+            return;
+        }
             var authorities = List.of(
                     new SimpleGrantedAuthority(
                             "ROLE_" + role
@@ -80,8 +82,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder
                     .getContext()
                     .setAuthentication(authentication);
-        }
-
         filterChain.doFilter(request, response);
     }
 }

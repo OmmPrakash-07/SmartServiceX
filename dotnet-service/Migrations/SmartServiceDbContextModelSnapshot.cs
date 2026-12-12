@@ -45,6 +45,9 @@ namespace dotnet_service.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ComplaintId")
+                        .IsUnique();
+
                     b.HasIndex("EmployeeId");
 
                     b.ToTable("Assignments");
