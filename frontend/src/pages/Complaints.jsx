@@ -15,7 +15,7 @@ function Complaints() {
     const fetchComplaints = async () => {
       try {
         const response = await api.get(
-          `/complaints/user/${user.id}`
+          user.role === "ADMIN" ? "/complaints" : `/complaints/user/${user.id}`
         );
 
         setComplaints(response.data);
@@ -55,11 +55,11 @@ function Complaints() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold text-slate-800">
-              My Complaints
+              {user?.role === "ADMIN" ? "All Complaints" : "My Complaints"}
             </h1>
 
             <p className="text-slate-500 mt-2">
-              View and track your service complaints.
+              {user?.role === "ADMIN" ? "View and manage customer complaints." : "View and track your service complaints."}
             </p>
           </div>
 

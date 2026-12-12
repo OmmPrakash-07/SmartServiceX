@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 import {
   ArrowLeft,
   CheckCircle,
@@ -11,11 +12,37 @@ import api from "../services/api";
 
 function ComplaintDetails() {
   const { id } = useParams();
+  const { user } = useAuth();
 
   const [complaint, setComplaint] = useState(null);
   const [assignment, setAssignment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [statusError, setStatusError] = useState("");
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
+
+  const updateComplaintStatus = async (status) => {
+    if (statusLoading) return;
+    setStatusLoading(true);
+    setStatusError("");
+    setStatusMessage("");
+    try {
+      const response = await api.put(`/complaints/${id}/status`, { status });
+      setComplaint(response.data);
+      if (status === "CLOSED") {
+        setAssignment((current) => current ? { ...current, status: "CLOSED" } : current);
+        setStatusMessage("Complaint closed.");
+      } else {
+        setAssignment((current) => current ? { ...current, status: "IN_PROGRESS" } : current);
+        setStatusMessage("Complaint reopened and returned to the employee workflow.");
+      }
+    } catch (err) {
+      setStatusError(err.response?.data?.message || "Could not update complaint status. Please try again.");
+    } finally {
+      setStatusLoading(false);
+    }
+  };
 
   useEffect(() => {
     const fetchComplaintDetails = async () => {
@@ -62,6 +89,10 @@ function ComplaintDetails() {
     switch (status) {
       case "OPEN":
         return "bg-blue-100 text-blue-700";
+
+      case "ASSIGNED":
+      case "REOPENED":
+        return "bg-purple-100 text-purple-700";
 
       case "IN_PROGRESS":
         return "bg-yellow-100 text-yellow-700";
@@ -161,6 +192,38 @@ function ComplaintDetails() {
               {complaint.status}
             </span>
           </div>
+
+          {(user?.role === "ADMIN" || user?.id === complaint.user?.id) &&
+            (complaint.status === "RESOLVED" || complaint.status === "CLOSED") && (
+              <div className="mb-8 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                <h2 className="font-semibold text-slate-800">Resolution decision</h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Confirm the resolution by closing this complaint, or reopen it if more work is needed.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {complaint.status === "RESOLVED" && (
+                    <button
+                      type="button"
+                      disabled={statusLoading}
+                      onClick={() => updateComplaintStatus("CLOSED")}
+                      className="rounded-lg bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                    >
+                      {statusLoading ? "Updating..." : "Close Complaint"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={statusLoading}
+                    onClick={() => updateComplaintStatus("REOPENED")}
+                    className="rounded-lg border border-blue-600 px-4 py-2 font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                  >
+                    {statusLoading ? "Updating..." : "Reopen Complaint"}
+                  </button>
+                </div>
+                {statusMessage && <p className="mt-3 text-sm text-green-700" role="status">{statusMessage}</p>}
+                {statusError && <p className="mt-3 text-sm text-red-700" role="alert">{statusError}</p>}
+              </div>
+            )}
 
           {/* Description */}
           <div className="mb-8">

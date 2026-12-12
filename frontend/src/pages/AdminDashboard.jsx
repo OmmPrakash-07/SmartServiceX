@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Users,
   FileText,
@@ -19,6 +20,9 @@ function AdminDashboard() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [assignmentError, setAssignmentError] = useState("");
+  const [assignmentSelections, setAssignmentSelections] = useState({});
+  const [assignmentSavingId, setAssignmentSavingId] = useState(null);
 
   const loadDashboard = async (signal) => {
     try {
@@ -69,6 +73,22 @@ function AdminDashboard() {
       window.clearTimeout(timer);
     };
   }, []);
+
+  const assignComplaint = async (complaintId) => {
+    const employeeId = Number(assignmentSelections[complaintId]);
+    if (!Number.isInteger(employeeId) || assignmentSavingId !== null) return;
+
+    setAssignmentSavingId(complaintId);
+    setAssignmentError("");
+    try {
+      await api.post("/assignments", { complaintId, employeeId });
+      await loadDashboard();
+    } catch (err) {
+      setAssignmentError(err.response?.data?.message || "Assignment failed. Refresh and try again.");
+    } finally {
+      setAssignmentSavingId(null);
+    }
+  };
 
   const pendingAssignments = assignments.filter(
     (assignment) =>
@@ -353,6 +373,10 @@ function AdminDashboard() {
                       Status
                     </th>
 
+                    <th className="py-3 px-3 text-sm text-slate-500">
+                      Assignment
+                    </th>
+
                   </tr>
                 </thead>
 
@@ -395,6 +419,44 @@ function AdminDashboard() {
                           </span>
                         </td>
 
+                        <td className="py-3 px-3">
+                          {["OPEN", "REOPENED"].includes(complaint.status) ? (
+                            <div className="flex min-w-56 items-center gap-2">
+                              <select
+                                aria-label={`Employee for complaint ${complaint.id}`}
+                                value={assignmentSelections[complaint.id] || ""}
+                                onChange={(event) => setAssignmentSelections((current) => ({
+                                  ...current,
+                                  [complaint.id]: event.target.value,
+                                }))}
+                                disabled={assignmentSavingId !== null}
+                                className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-2 text-sm"
+                              >
+                                <option value="">Select available employee</option>
+                                {employees.filter((employee) => employee.isAvailable).map((employee) => (
+                                  <option key={employee.id} value={employee.id}>
+                                    {employee.name} · {employee.department}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => assignComplaint(complaint.id)}
+                                disabled={!assignmentSelections[complaint.id] || assignmentSavingId !== null}
+                                className="rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                              >
+                                {assignmentSavingId === complaint.id
+                                  ? "Saving..."
+                                  : assignments.some((assignment) => assignment.complaintId === complaint.id)
+                                    ? "Reassign"
+                                    : "Assign"}
+                              </button>
+                            </div>
+                          ) : (
+                            assignments.find((assignment) => assignment.complaintId === complaint.id)?.employee?.name || "—"
+                          )}
+                        </td>
+
                         {/* Status */}
                         <td className="py-3 px-3">
                           <span
@@ -427,8 +489,8 @@ function AdminDashboard() {
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
 
           {/* Manage Complaints */}
-          <a
-            href="/complaints"
+          <Link
+            to="/complaints"
             className="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition"
           >
             <FileText
@@ -443,7 +505,7 @@ function AdminDashboard() {
             <p className="text-sm text-slate-500 mt-2">
               View and monitor all customer complaints.
             </p>
-          </a>
+          </Link>
 
           {/* User Management */}
           <div className="bg-white rounded-xl shadow-sm p-6">
@@ -463,7 +525,7 @@ function AdminDashboard() {
 
           {/* Employee Assignments */}
           <a
-            href="/employee-dashboard"
+            href="#assignment-management"
             className="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition"
           >
             <UserCheck
@@ -476,14 +538,39 @@ function AdminDashboard() {
             </h3>
 
             <p className="text-sm text-slate-500 mt-2">
-              Monitor employee assignment activity.
+              View active assignments and reassign open or reopened complaints.
             </p>
           </a>
 
         </div>
 
         {/* Employee Management */}
-        <div className="mt-8 bg-white rounded-xl shadow-sm p-6">
+        <div id="assignment-management" className="mt-8 bg-white rounded-xl shadow-sm p-6">
+          <h2 className="text-xl font-semibold text-slate-800 mb-5">Assignment Management</h2>
+          {assignmentError && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{assignmentError}</p>}
+          {assignments.length === 0 ? (
+            <p className="text-slate-500">No assignments found.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead><tr className="border-b">
+                  <th className="px-3 py-3 text-sm text-slate-500">Complaint</th>
+                  <th className="px-3 py-3 text-sm text-slate-500">Employee</th>
+                  <th className="px-3 py-3 text-sm text-slate-500">Status</th>
+                </tr></thead>
+                <tbody>{assignments.map((assignment) => (
+                  <tr key={assignment.id} className="border-b border-slate-100">
+                    <td className="px-3 py-3">#{assignment.complaintId}</td>
+                    <td className="px-3 py-3">{assignment.employee?.name || "Unknown"}</td>
+                    <td className="px-3 py-3">{assignment.status}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div id="employee-management" className="mt-8 bg-white rounded-xl shadow-sm p-6">
 
           <div className="flex items-center justify-between mb-5">
             <div>

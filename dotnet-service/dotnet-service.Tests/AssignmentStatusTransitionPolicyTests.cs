@@ -1,0 +1,28 @@
+using dotnet_service.Services;
+using Xunit;
+
+namespace dotnet_service.Tests;
+
+public class AssignmentStatusTransitionPolicyTests
+{
+    [Theory]
+    [InlineData("ASSIGNED", "IN_PROGRESS")]
+    [InlineData("IN_PROGRESS", "COMPLETED")]
+    [InlineData("COMPLETED", "CLOSED")]
+    [InlineData("ASSIGNED", "CLOSED")]
+    [InlineData("in_progress", "completed")]
+    public void AllowsSupportedTransitions(string current, string requested)
+    {
+        Assert.True(AssignmentStatusTransitionPolicy.CanTransition(current, requested));
+    }
+
+    [Theory]
+    [InlineData("ASSIGNED", "COMPLETED")]
+    [InlineData("COMPLETED", "IN_PROGRESS")]
+    [InlineData("CLOSED", "ASSIGNED")]
+    [InlineData("UNKNOWN", "IN_PROGRESS")]
+    public void RejectsUnsupportedTransitions(string current, string requested)
+    {
+        Assert.False(AssignmentStatusTransitionPolicy.CanTransition(current, requested));
+    }
+}

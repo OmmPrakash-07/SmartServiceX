@@ -70,7 +70,7 @@ public class ComplaintService {
     public void assertComplaintStatusAccess(Long id, String email, ComplaintStatus status) {
         User requester = userRepository.findByEmail(email).orElseThrow();
         if (requester.getRole() == com.smartservice.backend.entity.Role.ADMIN) return;
-        if (status == ComplaintStatus.REOPENED) {
+        if (status == ComplaintStatus.REOPENED || status == ComplaintStatus.CLOSED) {
             if (complaintRepository.findById(id).filter(c -> c.getUser().getId().equals(requester.getId())).isPresent()) return;
             throw new AccessDeniedException("Access denied");
         }
@@ -252,15 +252,26 @@ public class ComplaintService {
 
         Complaint complaint = getComplaintEntityById(id);
         User requester = userRepository.findByEmail(email).orElseThrow();
+        boolean admin = requester.getRole() == com.smartservice.backend.entity.Role.ADMIN;
+        boolean owner = complaint.getUser().getId().equals(requester.getId());
         if (status == ComplaintStatus.REOPENED) {
-            if (requester.getRole() != com.smartservice.backend.entity.Role.ADMIN
-                    && !complaint.getUser().getId().equals(requester.getId())) {
+            if (!admin && !owner) {
                 throw new AccessDeniedException("Access denied");
             }
             if (complaint.getStatus() != ComplaintStatus.RESOLVED && complaint.getStatus() != ComplaintStatus.CLOSED) {
                 throw new IllegalArgumentException("Only resolved complaints can be reopened");
             }
             assignmentClient.reopenAssignment(id);
+        } else if (status == ComplaintStatus.CLOSED) {
+            if (!admin && !owner) throw new AccessDeniedException("Access denied");
+            if (complaint.getStatus() != ComplaintStatus.RESOLVED) {
+                throw new IllegalArgumentException("Only resolved complaints can be closed");
+            }
+            AssignmentResponseDTO assignment = assignmentClient.getAssignmentByComplaintId(id);
+            if (assignment == null || assignment.getId() == null || assignment.getEmployeeId() == null) {
+                throw new IllegalStateException("A resolved complaint must have an active assignment record");
+            }
+            assignmentClient.updateAssignmentStatus(assignment.getId(), "CLOSED", assignment.getEmployeeId());
         } else if (requester.getRole() != com.smartservice.backend.entity.Role.ADMIN
                 && requester.getRole() != com.smartservice.backend.entity.Role.EMPLOYEE) {
             throw new AccessDeniedException("Access denied");

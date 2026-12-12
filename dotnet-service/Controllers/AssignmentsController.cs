@@ -1,6 +1,7 @@
 using dotnet_service.Data;
 using dotnet_service.DTOs;
 using dotnet_service.Models;
+using dotnet_service.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,42 +27,64 @@ public class AssignmentsController : ControllerBase
     )
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var employee = await _context.Employees
-            .FromSqlInterpolated($"SELECT * FROM \"Employees\" WHERE \"Id\" = {request.EmployeeId} FOR UPDATE")
-            .FirstOrDefaultAsync();
+        var assignment = await _context.Assignments
+            .Include(a => a.Employee)
+            .FirstOrDefaultAsync(a => a.ComplaintId == request.ComplaintId);
 
-        if (employee == null)
+        var employeeIdsToLock = assignment == null
+            ? new[] { request.EmployeeId }
+            : new[] { assignment.EmployeeId, request.EmployeeId }.Distinct().Order().ToArray();
+        var lockedEmployees = new Dictionary<int, Employee>();
+        foreach (var employeeId in employeeIdsToLock)
         {
-            return NotFound(new
+            var lockedEmployee = await _context.Employees
+                .FromSqlInterpolated($"SELECT * FROM \"Employees\" WHERE \"Id\" = {employeeId} FOR UPDATE")
+                .FirstOrDefaultAsync();
+            if (lockedEmployee != null) lockedEmployees[employeeId] = lockedEmployee;
+        }
+
+        if (!lockedEmployees.TryGetValue(request.EmployeeId, out var employee))
+        {
+            return NotFound(new { message = "Employee not found" });
+        }
+
+        if (assignment != null)
+        {
+            if (assignment.EmployeeId == request.EmployeeId)
             {
-                message = "Employee not found"
-            });
+                return Ok(await _context.Assignments.Include(a => a.Employee).AsNoTracking()
+                    .FirstAsync(a => a.ComplaintId == request.ComplaintId));
+            }
+            if (!employee.IsAvailable)
+            {
+                return BadRequest(new { message = "Employee is currently unavailable" });
+            }
+
+            var previousEmployee = lockedEmployees[assignment.EmployeeId];
+            previousEmployee.IsAvailable = !await _context.Assignments.AnyAsync(a =>
+                a.EmployeeId == previousEmployee.Id && a.Id != assignment.Id &&
+                (a.Status == "ASSIGNED" || a.Status == "IN_PROGRESS"));
+            employee.IsAvailable = false;
+            assignment.EmployeeId = employee.Id;
+            assignment.Employee = employee;
+            assignment.Status = "ASSIGNED";
         }
-
-        var existingAssignment = await _context.Assignments
-            .AnyAsync(a => a.ComplaintId == request.ComplaintId);
-
-        if (existingAssignment)
+        else
         {
-            return Ok(await _context.Assignments.Include(a => a.Employee).AsNoTracking().FirstAsync(a => a.ComplaintId == request.ComplaintId));
+            if (!employee.IsAvailable)
+            {
+                return BadRequest(new { message = "Employee is currently unavailable" });
+            }
+
+            assignment = new Assignment
+            {
+                ComplaintId = request.ComplaintId,
+                EmployeeId = request.EmployeeId,
+                Status = "ASSIGNED"
+            };
+            _context.Assignments.Add(assignment);
+            employee.IsAvailable = false;
         }
-
-        if (!employee.IsAvailable)
-        {
-            return BadRequest(new { message = "Employee is currently unavailable" });
-        }
-
-        var assignment = new Assignment
-        {
-            ComplaintId = request.ComplaintId,
-            EmployeeId = request.EmployeeId,
-            Status = "ASSIGNED"
-        };
-
-        _context.Assignments.Add(assignment);
-
-        // Employee is no longer available
-        employee.IsAvailable = false;
 
         try
         {
@@ -74,11 +97,7 @@ public class AssignmentsController : ControllerBase
             return Conflict(new { message = "Complaint or employee was assigned concurrently; retry the request" });
         }
 
-        return CreatedAtAction(
-            nameof(GetAssignment),
-            new { id = assignment.Id },
-            assignment
-        );
+        return CreatedAtAction(nameof(GetAssignment), new { id = assignment.Id }, assignment);
     }
 
     // POST: api/assignments/auto
@@ -227,6 +246,7 @@ public class AssignmentsController : ControllerBase
         }
 
         await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var previousEmployeeId = assignment.EmployeeId;
         var employee = await _context.Employees
             .FromSqlInterpolated($"SELECT * FROM \"Employees\" WHERE \"Id\" = {assignment.EmployeeId} FOR UPDATE")
             .FirstOrDefaultAsync();
@@ -240,14 +260,20 @@ public class AssignmentsController : ControllerBase
                 return Conflict(new { message = "No available employee to resume this complaint" });
             }
             assignment.EmployeeId = availableEmployee.Id;
+            assignment.Employee = availableEmployee;
             employee = availableEmployee;
         }
-        if (employee.Id != assignment.EmployeeId)
+        if (previousEmployeeId != employee.Id)
         {
             var previousEmployee = await _context.Employees
-                .FromSqlInterpolated($"SELECT * FROM \"Employees\" WHERE \"Id\" = {assignment.EmployeeId} FOR UPDATE")
+                .FromSqlInterpolated($"SELECT * FROM \"Employees\" WHERE \"Id\" = {previousEmployeeId} FOR UPDATE")
                 .FirstOrDefaultAsync();
-            if (previousEmployee != null) previousEmployee.IsAvailable = true;
+            if (previousEmployee != null)
+            {
+                previousEmployee.IsAvailable = !await _context.Assignments.AnyAsync(a =>
+                    a.EmployeeId == previousEmployeeId && a.Id != assignment.Id &&
+                    (a.Status == "ASSIGNED" || a.Status == "IN_PROGRESS"));
+            }
         }
         assignment.Status = "IN_PROGRESS";
         employee.IsAvailable = false;
@@ -283,15 +309,8 @@ public class AssignmentsController : ControllerBase
             return Forbid();
         }
 
-        var allowedStatuses = new[]
-        {
-            "ASSIGNED",
-            "IN_PROGRESS",
-            "COMPLETED",
-            "CLOSED"
-        };
-
-        if (!allowedStatuses.Contains(request.Status))
+        var allowedStatuses = new[] { "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CLOSED" };
+        if (!allowedStatuses.Contains(request.Status, StringComparer.OrdinalIgnoreCase))
         {
             return BadRequest(new
             {
@@ -299,15 +318,7 @@ public class AssignmentsController : ControllerBase
             });
         }
 
-        var currentStatus = assignment.Status;
-        var allowedTransition = currentStatus == request.Status || currentStatus switch
-        {
-            "ASSIGNED" => request.Status == "IN_PROGRESS" || request.Status == "CLOSED",
-            "IN_PROGRESS" => request.Status == "COMPLETED" || request.Status == "CLOSED",
-            "COMPLETED" => request.Status == "CLOSED",
-            _ => false
-        };
-        if (!allowedTransition)
+        if (!AssignmentStatusTransitionPolicy.CanTransition(assignment.Status, request.Status))
         {
             return Conflict(new { message = "Invalid assignment status transition" });
         }

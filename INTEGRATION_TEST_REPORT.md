@@ -5,12 +5,14 @@ Branch: `security-hardening`
 
 ## Verified locally
 
-- Java Maven unit/application tests: 12 passed, 0 failures/errors.
+- Java Maven unit/application tests: 13 passed, 0 failures/errors, including owner close and assignment synchronization.
 - .NET assignment service: build passed, 0 warnings/errors.
 - Frontend ESLint and Vite production build passed.
 - Docker Compose configuration parsed successfully using temporary, non-production values.
 - GitHub Actions for commit `0c675b2` passed PHP syntax, Compose validation, Java, .NET, and frontend jobs.
 - GitHub Actions for `fba1e95` passed all six jobs, including Python pytest after the import-path correction.
+- After complaint closure and manual reassignment changes, .NET build, Java tests, frontend lint/build and Compose config passed locally.
+- .NET transition-policy tests passed: 9 passed, 0 failed. Playwright lists 4 configured desktop/mobile tests; local focused smoke execution started but hung before assertions. Browser-level pass is pending CI.
 
 ## GitHub CI failure and follow-up
 
@@ -22,6 +24,7 @@ The Python job on commit `0c675b2` failed during pytest collection because `app`
 - The PostgreSQL Windows service is running, but read-only database listing requires credentials that are not configured in this environment. It was not used. No local or production database was modified.
 - Python and PHP are not installed/on PATH. PHP syntax and Python pytest passed on GitHub Actions.
 - Container image builds, service-to-service requests, live API flows, migration apply/rollback, duplicate-record preflight, Playwright workflows, and mobile/desktop browser behavior were not executed.
+- Local Playwright cannot currently complete browser assertions; the E2E registration/login spec also requires a separate disposable backend URL and was not executed.
 - After enabling development-only EF migration startup and adding PHP Apache health routing, .NET build and Compose configuration were revalidated; actual container behavior remains untested.
 - No development seed records or privileged users were created.
 

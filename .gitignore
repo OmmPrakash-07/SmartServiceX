@@ -8,6 +8,8 @@ backend/target/
 # .NET
 dotnet-service/bin/
 dotnet-service/obj/
+dotnet-service/.dotnet-appdata/
+dotnet-service/.nuget-packages/
 
 # Python
 __pycache__/
@@ -22,6 +24,13 @@ node_modules/
 frontend/.next/
 frontend/out/
 frontend/dist/
+frontend/.playwright-browsers/
+frontend/test-results/
+frontend/playwright-report/
+frontend/.npm-cache/
+
+# Local Maven repository
+.m2/
 
 # Environment & secrets
 .env

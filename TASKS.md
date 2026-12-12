@@ -39,15 +39,18 @@
 - [x] Fix Admin Dashboard refresh callback and guard duplicate complaint submissions with the API idempotency key.
 - [ ] Verify Docker Compose containers, readiness, and service-to-service APIs (Docker Desktop daemon is blocked by Windows service access).
 - [ ] Apply/rollback Java Flyway and .NET EF migrations against a disposable PostgreSQL database; inspect duplicates and constraints.
-- [ ] Add/run .NET tests and Playwright user/employee/admin E2E workflows.
+- [x] Add .NET transition-policy unit tests; full Playwright user/employee/admin E2E remains blocked (local browser test hangs before assertions; CI smoke run pending).
 - [ ] Complete live frontend API, admin provisioning, employee availability and profile management review.
+- [x] Expose owner close/reopen actions on complaint details and synchronize close to the assignment service.
+- [x] Make Admin Complaints show all complaints and correct the availability navigation target.
+- [x] Add admin manual assignment/reassignment controls and transactional reassignment of the existing unique complaint assignment.
 - [x] Create `LOCAL_SETUP.md`, `INTEGRATION_TEST_REPORT.md`, and `PHASE_3_REPORT.md`.
 - [x] Configure development-only .NET migration application for disposable Compose; production remains explicit-migration only.
 - [x] Route PHP `/health` to its health handler in the Apache container.
 
 ## Verification results
 
-- Java `mvn test`: **12 tests passed**, including 3 token/role/ownership regression cases.
+- Java `mvn test`: **13 tests passed**, including token/role/ownership and owner-close assignment synchronization cases.
 - .NET `dotnet build --no-restore`: **succeeded**, 0 warnings, 0 errors.
 - Latest .NET build after health endpoint/container readiness updates: **succeeded**, 0 warnings, 0 errors.
 - Frontend `npm run lint` and `npm run build`: **both succeeded**.
@@ -61,4 +64,6 @@
 - Post-push CI exposed a pytest import-path failure; explicit pytest configuration fixed it. The follow-up run passed all six jobs. Static review also found and fixed Admin Dashboard refresh passing the click event as an Axios signal, and duplicate complaint submission is now guarded with an idempotency key.
 - Commits `0c675b2` and `fba1e95` were pushed to origin. GitHub Actions for `fba1e95` passed Python, PHP, Compose validation, Java, .NET build and frontend jobs.
 - Docker Desktop service could not be started due Windows access permissions. Local PostgreSQL remains untouched because credentials were not configured; Python/PHP are not installed on PATH.
+- Added .NET assignment transition-policy tests and frontend Playwright route/registration specs. .NET test project passed 9/9 in the previous local run; Playwright test discovery lists 4 browser tests, but local browser launch hangs before assertions. Registration test requires an isolated API via `E2E_API_BASE_URL` and was not executed.
 - Follow-up .NET build and Compose syntax passed after development migration/readiness updates; runtime/container behavior still awaits Docker.
+- Latest lifecycle changes passed 13 Java tests, .NET build (0 warnings/errors), frontend lint/build, and Compose config validation.
