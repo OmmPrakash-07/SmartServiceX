@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 
@@ -9,20 +9,29 @@ function CreateComplaint() {
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submitting = useRef(false);
+  const idempotencyKey = useRef(null);
+  const keyedPayload = useRef(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting.current) return;
+    const payload = { title: title.trim(), description: description.trim() };
+    const payloadKey = JSON.stringify(payload);
+    if (keyedPayload.current !== payloadKey) {
+      idempotencyKey.current = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+      keyedPayload.current = payloadKey;
+    }
 
     setError("");
+    submitting.current = true;
     setLoading(true);
 
     try {
       const response = await api.post(
         "/complaints",
-        {
-          title,
-          description,
-        }
+        payload,
+        { headers: { "Idempotency-Key": idempotencyKey.current } }
       );
 
       navigate(`/complaints/${response.data.id}`);
@@ -32,6 +41,7 @@ function CreateComplaint() {
         "Failed to create complaint"
       );
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };

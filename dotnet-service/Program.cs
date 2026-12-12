@@ -39,6 +39,14 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<SmartServiceDbContext>();
+    db.Database.Migrate();
+}
+
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
 
 var internalToken = builder.Configuration["INTERNAL_SERVICE_TOKEN"];

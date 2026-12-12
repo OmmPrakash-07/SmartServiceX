@@ -219,6 +219,8 @@ Complaint → RESOLVED
 * Git
 * GitHub
 
+See [LOCAL_SETUP.md](LOCAL_SETUP.md) for local-only environment setup, disposable Compose startup and test commands. See [INTEGRATION_TEST_REPORT.md](INTEGRATION_TEST_REPORT.md) for the latest verified results and environment blockers.
+
 ---
 
 # 📁 Project Structure
@@ -1059,7 +1061,7 @@ If you find **SmartServiceX** useful or interesting, consider giving the reposit
 3. Run the Vite client from `frontend` with `npm ci && npm run dev`; use `frontend/.env.example` for its API URLs.
 4. The Java API is available at `http://localhost:8080/api`. Assignment, classification, and database ports are internal to Compose.
 
-The Java Flyway migration baseline must be applied to a new database before Hibernate validation. For a database created by the former Hibernate auto-update behavior, first capture a backup and run `database/check_java_schema.sql`; compare every existing column, type, nullability, constraint and index with the migration/reference schema. Then baseline Flyway at version 1 using an operator-reviewed command; never replay the initial schema over an existing installation. To roll back Java schema versions, use a tested restore from backup or a forward-only compensating migration; do not run destructive `flyway clean` in production. The .NET EF migration is not run automatically; apply it as an explicit reviewed release step. Before applying its uniqueness migration, run `database/check_duplicate_assignment_complaint_ids.sql`; expected result is zero rows. If duplicates exist, preserve all records and prepare an approved reconciliation plan. Rollback of the index migration drops only the index, not data. Both service migrations must be tested against a disposable database and backup before production rollout.
+The Java Flyway migration baseline must be applied to a new database before Hibernate validation. For a database created by the former Hibernate auto-update behavior, first capture a backup and run `database/check_java_schema.sql`; compare every existing column, type, nullability, constraint and index with the migration/reference schema. Then baseline Flyway at version 1 using an operator-reviewed command; never replay the initial schema over an existing installation. To roll back Java schema versions, use a tested restore from backup or a forward-only compensating migration; do not run destructive `flyway clean` in production. In the disposable Compose development environment, .NET applies EF migrations at startup only when `ASPNETCORE_ENVIRONMENT=Development`; production does not auto-apply them and requires an explicit reviewed release step. Before applying its uniqueness migration, run `database/check_duplicate_assignment_complaint_ids.sql`; expected result is zero rows. If duplicates exist, preserve all records and prepare an approved reconciliation plan. Rollback of the index migration drops only the index, not data. Both service migrations must be tested against a disposable database and backup before production rollout.
 
 ### Production release notes
 

@@ -21,6 +21,11 @@
 | WF-03 | Owner requests reopen after resolution | Complaint and assignment are reopened/reassigned consistently |
 | WF-04 | No employee is available | Complaint remains visible with retryable/unassigned outcome |
 | UI-01 | Exercise each route, form, action and API error state in browser | No dead controls; errors and loading states are visible |
+| UI-02 | Refresh the Admin Dashboard | Requests complete with an AbortSignal or without cancellation; click events are not treated as request signals |
+| WF-05 | Rapidly submit the same complaint form | Duplicate clicks are blocked and the request uses one idempotency key |
+| WF-06 | Owner closes a resolved complaint | .NET assignment becomes CLOSED and Java complaint becomes CLOSED |
+| UI-03 | Owner accepts or rejects a resolution | Close and reopen actions show progress, outcome and API errors |
+| UI-04 | Admin manages complaints and assignments | Admin list shows all complaints; open/reopened complaint can be manually assigned or reassigned to an available employee |
 
 ## Current executable regression coverage
 
