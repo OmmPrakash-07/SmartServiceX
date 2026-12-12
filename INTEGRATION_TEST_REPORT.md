@@ -1,5 +1,19 @@
 # Integration test report
 
+## Phase 4 update — 2026-12-13
+
+The earlier environment limitation below has been superseded for this execution: Docker was available with elevated execution and the disposable Compose stack ran successfully. The following results apply to Phase 4; older statements remain historical.
+
+- Compose project `smx-phase4`: PostgreSQL, Java, .NET, Python, PHP, frontend all healthy.
+- EF and Flyway migrations applied to disposable PostgreSQL. Fresh Java database migration also succeeded. Duplicate assignment preflight returned zero rows; expected unique indexes were present.
+- Live service auth verified: internal endpoints returned 401 without the shared token and 200 with it. Owner/admin authorization denials and admin Java-to-PHP reporting were checked.
+- Real API lifecycle completed through classification, Java persistence, auto assignment, employee acceptance/resolution, owner close/reopen, and admin reassignment. Idempotent duplicate request returned the existing complaint.
+- Java tests: 14 passed; .NET transition tests: 9 passed; Python: 3 passed in the service container; PHP syntax: 3 files clean; frontend lint/build passed; npm audit: 0 vulnerabilities.
+- A new Playwright attempt hung before assertions and was interrupted. No Phase 4 browser E2E passed. See `E2E_TEST_REPORT.md`.
+- Rebuilding changed application images after Java auth hardening failed while fetching Docker Hub metadata (`HTTP response to HTTPS client`). Current running images predate the final Java auth config edit. Maven tests compile/pass the changed source.
+- NuGet advisory feed could not establish TLS authentication. GitHub CLI is not authenticated; Phase 4 Actions result is pending.
+- No production database or production service was accessed.
+
 Date: 2026-12-13
 Branch: `security-hardening`
 

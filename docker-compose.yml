@@ -52,6 +52,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: "true"
+      SPRING_FLYWAY_BASELINE_VERSION: "0"
       ASSIGNMENT_SERVICE_URL: http://dotnet-service:10000
       CLASSIFICATION_SERVICE_URL: http://python-service:10000
       REPORTING_SERVICE_URL: http://php-reporting:10000
@@ -68,6 +70,21 @@ services:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:10000/actuator/health"]
       interval: 20s
       timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api}
+    depends_on:
+      backend: { condition: service_healthy }
+    ports: ["5173:80"]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 3s
       retries: 5
 
   php-reporting:

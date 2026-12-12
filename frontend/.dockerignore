@@ -1,0 +1,9 @@
+node_modules
+dist
+.npm-cache
+.playwright-browsers
+test-results
+playwright-report
+.env
+.env.*
+!.env.example

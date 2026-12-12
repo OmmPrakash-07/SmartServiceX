@@ -68,3 +68,24 @@
 - GitHub Actions run `49028123963` for `75658fd` passed all seven jobs, including the Playwright protected-route smoke job and .NET tests. The later `.gitignore`-only commit `7577f89` did not trigger another run.
 - Follow-up .NET build and Compose syntax passed after development migration/readiness updates; runtime/container behavior still awaits Docker.
 - Latest lifecycle changes passed 13 Java tests, .NET build (0 warnings/errors), frontend lint/build, and Compose config validation.
+
+## Phase 4 — integration and documentation (2026-12-13)
+
+- [x] Inspect branch, remote, ignored secrets, and local changes; confirm the empty `python-service/tests/__init__.py` is unnecessary for pytest discovery and leave the pre-existing untracked file untouched.
+- [x] Inspect Docker daemon and existing containers; leave unrelated containers and all existing volumes untouched.
+- [x] Build/start isolated `smx-phase4` Compose stack; all six services reported healthy. `.env` contains random development-only values and is ignored.
+- [x] Add React frontend to Compose with a health endpoint and SPA fallback; add build-context ignores.
+- [x] Add Spring Boot Flyway starter and Compose-only baseline version 0 for the EF-created shared development schema.
+- [x] Validate EF/Flyway startup on disposable PostgreSQL; validate Java migrations on a fresh disposable database; verify unique indexes and run duplicate-assignment SQL (zero rows).
+- [x] Run live API complaint lifecycle: registration/login, Python classification, persistence, auto assignment, employee acceptance/resolution, owner close/reopen, admin reassignment, idempotent retry, ownership/RBAC denial, and PHP reporting.
+- [x] Upgrade compatible frontend dependencies; `npm audit` reports zero advisories; lint and production build pass.
+- [x] Run Java tests (14/14), .NET status policy tests (9/9), Python pytest (3/3 in container), PHP syntax checks (3 files), and frontend lint/build.
+- [x] Disable unused Spring Basic/form login and its generated fallback account; prior generated credential was denied with HTTP 401. Disable Open Session in View.
+- [x] Rewrite README and add Phase 4, security, database, and E2E reports.
+- [x] Add frontend npm audit and Docker Compose image build steps to CI workflow.
+- [ ] Complete Playwright assertions locally (browser test process hung before assertions); rerun in CI.
+- [ ] Validate expanded GitHub workflow after push; no authenticated CLI session is available for Actions status lookup.
+- [ ] Complete user profile editing and employee availability UI/API proxy.
+- [ ] Implement durable outbox/reconciliation for cross-service eventual consistency.
+- [ ] Complete online Java/.NET/Python dependency advisory scans; NuGet advisory feed and Docker registry TLS are inaccessible here.
+- [ ] Commit/push Phase 4 after final diff and secret review.
