@@ -36,7 +36,7 @@ docker compose -p smartservicex-dev up --build -d
 docker compose -p smartservicex-dev ps
 ```
 
-Check service health with `docker compose -p smartservicex-dev ps` and Java at `http://localhost:8080/actuator/health`. The local database is disposable development state. `docker compose down` stops containers and preserves the project volume. Do not remove volumes unless you have confirmed they contain only disposable local test data.
+Check service health with `docker compose -p smartservicex-dev ps` and Java at `http://localhost:8080/actuator/health`. The Compose .NET service uses `Development` and applies EF migrations at startup; this behavior is disabled in production. The local database is disposable development state. `docker compose down` stops containers and preserves the project volume. Do not remove volumes unless you have confirmed they contain only disposable local test data.
 
 Run the frontend separately:
 

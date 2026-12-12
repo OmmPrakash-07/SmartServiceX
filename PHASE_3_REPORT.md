@@ -9,6 +9,7 @@ Branch: `security-hardening`
 - Verified GitHub branch commit `0c675b2d9012d8bdc6e5d5887e178c6152b93353` matches `origin/security-hardening`.
 - Reviewed Actions results: Java, .NET build, frontend lint/build, PHP syntax, Compose config, and the corrected Python pytest job passed.
 - Fixed the Admin Dashboard refresh callback passing the click event as the Axios `signal` and made complaint submission guard duplicate clicks and send an idempotency key.
+- Added Apache rewrite routing for PHP `/health` and enabled EF migrations only for the Compose development environment; production behavior remains explicit migration release.
 - Added local setup and integration test report documents.
 
 ## Test results
@@ -17,6 +18,7 @@ Branch: `security-hardening`
 - `npm run build`: passed after frontend corrections.
 - Java: 12 tests passed; .NET build: 0 warnings/errors.
 - GitHub Actions for `0c675b2`: PHP, Compose, .NET, Java, and frontend jobs passed; Python pytest failed collection. Follow-up Actions for `fba1e95`: all six jobs passed, including Python pytest.
+- .NET build and Compose config validation passed again after development migration/readiness updates. Docker runtime behavior remains unverified.
 - Docker Compose daemon, disposable PostgreSQL migrations, full-stack tests, Python local pytest, Playwright, and live browser/API workflows remain unverified.
 
 ## Current blockers

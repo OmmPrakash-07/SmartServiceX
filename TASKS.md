@@ -42,6 +42,8 @@
 - [ ] Add/run .NET tests and Playwright user/employee/admin E2E workflows.
 - [ ] Complete live frontend API, admin provisioning, employee availability and profile management review.
 - [x] Create `LOCAL_SETUP.md`, `INTEGRATION_TEST_REPORT.md`, and `PHASE_3_REPORT.md`.
+- [x] Configure development-only .NET migration application for disposable Compose; production remains explicit-migration only.
+- [x] Route PHP `/health` to its health handler in the Apache container.
 
 ## Verification results
 
@@ -59,3 +61,4 @@
 - Post-push CI exposed a pytest import-path failure; explicit pytest configuration fixed it. The follow-up run passed all six jobs. Static review also found and fixed Admin Dashboard refresh passing the click event as an Axios signal, and duplicate complaint submission is now guarded with an idempotency key.
 - Commits `0c675b2` and `fba1e95` were pushed to origin. GitHub Actions for `fba1e95` passed Python, PHP, Compose validation, Java, .NET build and frontend jobs.
 - Docker Desktop service could not be started due Windows access permissions. Local PostgreSQL remains untouched because credentials were not configured; Python/PHP are not installed on PATH.
+- Follow-up .NET build and Compose syntax passed after development migration/readiness updates; runtime/container behavior still awaits Docker.

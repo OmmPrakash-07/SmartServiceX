@@ -46,6 +46,7 @@ Branch: `security-hardening`
 - Python/PHP local runtime checks are unavailable; PHP syntax passed in GitHub Actions. No live PHP reporting integration or complete page/API behavior was verified.
 - Frontend refresh click and complaint duplicate-submit handling were corrected and lint/build passed, but dashboard/profile/admin management journeys remain incomplete or unverified.
 - Java/.NET state synchronization has no durable outbox/saga or worker. Same-key retry is supported, but unattended recovery and cross-service atomicity remain open risks.
+- The development Compose stack now applies .NET EF migrations only in `Development`; actual migration application and PHP Apache health routing still need a container run.
 - In this environment the PostgreSQL service is running but credentials are not configured for safe local inspection. It was left untouched.
 
 ## Implementation priorities
