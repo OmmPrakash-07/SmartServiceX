@@ -15,6 +15,11 @@ function EmployeeDashboard() {
   const [complaints, setComplaints] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [employeeProfile, setEmployeeProfile] = useState(null);
+  const [savingAvailability, setSavingAvailability] = useState(false);
+
+  const activeAssignments = assignments.filter((a) => a.status === "ASSIGNED" || a.status === "IN_PROGRESS");
+  const assignmentHistory = assignments.filter((a) => a.status === "COMPLETED" || a.status === "CLOSED");
 
   useEffect(() => {
     const fetchAssignments = async () => {
@@ -23,6 +28,8 @@ function EmployeeDashboard() {
 
         const assignmentResponse =
           await api.get("/assignments/mine");
+        const profileResponse = await api.get("/assignments/employee-profile");
+        setEmployeeProfile(profileResponse.data);
 
         const allAssignments =
           assignmentResponse.data || [];
@@ -95,20 +102,14 @@ function EmployeeDashboard() {
           status,
         }
       );
-
-      /*
-       * Update the UI immediately.
-       */
-      setAssignments((currentAssignments) =>
-        currentAssignments.map((assignment) =>
-          assignment.id === assignmentId
-            ? {
-                ...assignment,
-                status,
-              }
-            : assignment
-        )
-      );
+      const complaint = complaints[assignments.find((item) => item.id === assignmentId)?.complaintId];
+      if (complaint) {
+        const nextStatus = status === "IN_PROGRESS" ? "IN_PROGRESS" : "RESOLVED";
+        const response = await api.put(`/complaints/${complaint.id}/status`, { status: nextStatus });
+        setComplaints((current) => ({ ...current, [complaint.id]: response.data }));
+      }
+      setAssignments((currentAssignments) => currentAssignments.map((assignment) =>
+        assignment.id === assignmentId ? { ...assignment, status } : assignment));
     } catch (err) {
       console.error(
         "Failed to update assignment status:",
@@ -124,6 +125,19 @@ function EmployeeDashboard() {
         err.response?.data?.message ||
           "Failed to update assignment status"
       );
+    }
+  };
+
+  const updateAvailability = async (isAvailable) => {
+    setSavingAvailability(true);
+    setError("");
+    try {
+      const response = await api.put("/assignments/employee-availability", { isAvailable });
+      setEmployeeProfile(response.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to update availability");
+    } finally {
+      setSavingAvailability(false);
     }
   };
 
@@ -170,6 +184,19 @@ function EmployeeDashboard() {
             Welcome, {user?.name || "Employee"}
           </p>
         </div>
+
+        <section className="bg-white rounded-2xl shadow-sm p-6 mb-8" aria-label="Employee profile and availability">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-800">Availability</h2>
+              <p className="mt-1 text-slate-500">{employeeProfile?.department} · {employeeProfile?.designation}</p>
+              <p className="mt-2 font-medium" aria-live="polite">{employeeProfile?.isAvailable ? "Available for assignments" : "Unavailable for new assignments"}</p>
+            </div>
+            <button disabled={savingAvailability || !employeeProfile} onClick={() => updateAvailability(!employeeProfile?.isAvailable)} className="rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white disabled:opacity-50">
+              {savingAvailability ? "Updating…" : employeeProfile?.isAvailable ? "Set unavailable" : "Set available"}
+            </button>
+          </div>
+        </section>
 
         {/* Employee Information */}
         <div className="bg-white rounded-2xl shadow-sm p-6 mb-8">
@@ -235,11 +262,11 @@ function EmployeeDashboard() {
             />
 
             <p className="text-3xl font-bold text-slate-800 mt-4">
-              {assignments.length}
+              {activeAssignments.length}
             </p>
 
             <p className="text-slate-500 mt-1">
-              Total Assignments
+              Active Workload
             </p>
           </div>
 
@@ -251,13 +278,7 @@ function EmployeeDashboard() {
             />
 
             <p className="text-3xl font-bold text-slate-800 mt-4">
-              {
-                assignments.filter(
-                  (a) =>
-                    a.status === "ASSIGNED" ||
-                    a.status === "IN_PROGRESS"
-                ).length
-              }
+              {activeAssignments.length}
             </p>
 
             <p className="text-slate-500 mt-1">
@@ -273,13 +294,7 @@ function EmployeeDashboard() {
             />
 
             <p className="text-3xl font-bold text-slate-800 mt-4">
-              {
-                assignments.filter(
-                  (a) =>
-                    a.status === "COMPLETED" ||
-                    a.status === "CLOSED"
-                ).length
-              }
+              {assignmentHistory.length}
             </p>
 
             <p className="text-slate-500 mt-1">
@@ -294,12 +309,10 @@ function EmployeeDashboard() {
 
           <div className="p-6 border-b">
             <h2 className="text-xl font-semibold text-slate-800">
-              My Assigned Complaints
+              Active Assignments and History
             </h2>
 
-            <p className="text-slate-500 mt-1">
-              Complaints assigned to you.
-            </p>
+            <p className="text-slate-500 mt-1">Active work and completed assignment history.</p>
           </div>
 
           {assignments.length === 0 ? (
@@ -310,7 +323,7 @@ function EmployeeDashboard() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full min-w-[760px]">
 
                 <thead className="bg-slate-50 border-b">
                   <tr>

@@ -90,3 +90,27 @@
 - [ ] Implement durable outbox/reconciliation for cross-service eventual consistency.
 - [ ] Complete online Java/.NET/Python dependency advisory scans; NuGet advisory feed and Docker registry TLS are inaccessible here.
 - [x] Review final staged diff/secrets and commit Phase 4 as `b8cad42`; push to origin and verify the remote ref matches.
+
+## Phase 5 â€” functional completion and reliability (in progress)
+
+- [x] Verify local `security-hardening` is at `4c92acfd36c9029171c5f259a7119f0f7856de80`, matching `origin/security-hardening`; preserve the pre-existing untracked `python-service/tests/__init__.py`.
+- [x] Add authenticated self-profile read/edit, optional phone contact, duplicate email handling, and current-password verified password change with token-version invalidation; add additive Flyway V3 migration.
+- [x] Add employee-self availability/profile proxy endpoints; derive employee identity only from linked JWT principal; prevent marking availability true while active assignments exist.
+- [x] Add responsive profile form with loading/success/error states and employee dashboard availability indicator.
+- [x] Run Java profile regression tests (17/17) and verify Flyway V3 applied to PostgreSQL 16 development database.
+- [ ] Implement transactional outbox, retry worker, stale-event protection and reconciliation; run distributed failure/restart tests.
+- [ ] Complete admin filters/search/pagination and role-specific browser journeys.
+- [x] Configure workspace browser discovery and pass desktop/mobile protected-route smoke; authenticated role journeys remain open.
+- [ ] Complete dependency advisory scans where feeds/runtimes are available; NuGet feed currently unreachable over TLS.
+- [x] Rebuild/start the isolated Compose project with approved Docker access; runtime-verify Java auth/profile behavior and migration.
+- [ ] Update phase reports and run commit/push/CI review after each verified implementation group.
+
+## Phase 5 environment and validation notes
+
+- Docker required approved execution; daemon v29.7.2 became available. Existing `smx-phase4_postgres_data` was preserved. All six project containers now report healthy after rebuilding.
+- Maven tests pass 17/17 with workspace-local `.m2/repository`; dependencies downloaded successfully from Maven Central.
+- Flyway V3 applied successfully on PostgreSQL 16.15; Java logs validated four migrations and advanced schema to V3.
+- Live Java checks pass: profile GET/PUT, phone update, duplicate email returns 409, password change, old JWT returns 401, and login with the new password succeeds.
+- Workspace Chromium launches independently. Protected-route tests pass desktop and mobile using the workspace browser cache; teardown is slow under this runner.
+- Frontend `npm.cmd run lint` and `npm.cmd run build` pass after profile/availability changes.
+- .NET tests pass 10/10. NuGet advisory query reported NU1900 because the service index is unavailable. TLS verification was not disabled.

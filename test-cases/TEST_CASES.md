@@ -12,6 +12,11 @@
 | SEC-07 | Concurrently auto-assign the same complaint or employee | At most one assignment succeeds; no employee receives concurrent active assignments |
 | SEC-08 | Start Java without JWT_SECRET | Startup fails rather than using a built-in signing secret |
 | SEC-09 | Request a protected Java route using the former generated Basic credential | 401; Boot's generated fallback user is not configured |
+| SEC-10 | Edit `/api/users/me` with a forged role or another user ID | Only the current principal's permitted profile fields change |
+| SEC-11 | Change password with an incorrect current password | Request rejected; password and token version remain unchanged |
+| SEC-12 | Change email to another account's address | 409; no profile change |
+| SEC-13 | Employee availability update references another employee | No employee ID is accepted; current linked employee only |
+| SEC-14 | Employee requests available while active assignment exists | 409; active work must finish first |
 
 ## Workflow cases
 
@@ -32,5 +37,5 @@
 
 - Java: `JwtAuthenticationFilterTest` rejects invalid JWTs and token roles that no longer match the database; `ComplaintOwnershipTest` rejects cross-user complaint reads.
 - Python: `python-service/tests/test_classifier.py` checks classification, missing internal token and validation failures. Run with `pytest` from `python-service` after installing `requirements.txt`.
-- Java security regression suite: 14 tests pass; .NET transition policy: 9 tests pass; Python: 3 tests pass in the running container; PHP syntax passes for reports/config/index; npm audit has zero advisories; frontend lint/build pass.
-- Playwright is installed, but this Windows run hung before assertions. Browser-level journeys, responsive layout, UI-01, UI-03 and UI-04 remain unverified. See [E2E_TEST_REPORT.md](../E2E_TEST_REPORT.md).
+- Java profile/security regression suite: 17 tests pass; .NET suite: 10 tests pass; Python: 3 tests pass in the service container; PHP syntax passes in CI; npm audit previously reported zero advisories; frontend lint/build pass.
+- Live profile API and anonymous protected-route browser checks pass. Full authenticated role journeys, employee-linked availability, UI-03 and UI-04 remain unverified. See [E2E_TEST_REPORT.md](../E2E_TEST_REPORT.md).

@@ -36,6 +36,14 @@ The Python job on commit `0c675b2` failed during pytest collection because `app`
 
 ## Not verified
 
+### Phase 5 recheck (2026-12-13)
+
+- Docker access required approved execution. The isolated `smx-phase4` stack was rebuilt and all six services became healthy; the existing PostgreSQL volume was preserved.
+- Maven tests pass 17/17 from workspace-local `.m2/repository`. Flyway V3 applied successfully on PostgreSQL 16.15.
+- Live API verified profile read/edit, phone update, duplicate email 409, current-password change, old JWT rejection, new-password login, and Basic-auth rejection.
+- Frontend lint/build pass; .NET tests pass 10/10 and build succeeds. NuGet advisory metadata remains unavailable (`NU1900`).
+- Workspace-local Chromium launched and both protected-route projects passed. Employee-linked live API, distributed outage/restart tests, and full role workflows remain unverified.
+
 - Docker Desktop service is installed but stopped. Starting the desktop application did not bring up the daemon; starting `com.docker.service` failed with Windows `Cannot open com.docker.service` access error.
 - The PostgreSQL Windows service is running, but read-only database listing requires credentials that are not configured in this environment. It was not used. No local or production database was modified.
 - Python and PHP are not installed/on PATH. PHP syntax and Python pytest passed on GitHub Actions.

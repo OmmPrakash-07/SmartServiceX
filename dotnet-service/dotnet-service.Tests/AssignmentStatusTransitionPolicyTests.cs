@@ -25,4 +25,13 @@ public class AssignmentStatusTransitionPolicyTests
     {
         Assert.False(AssignmentStatusTransitionPolicy.CanTransition(current, requested));
     }
+
+    [Fact]
+    public void AutomaticAssignmentRequiresAvailableEmployees()
+    {
+        // AutoAssign filters IsAvailable in its locked database selection query.
+        var source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Controllers", "AssignmentsController.cs"));
+        Assert.Contains("AND \\\"IsAvailable\\\" = TRUE", source);
+        Assert.Contains("FOR UPDATE SKIP LOCKED", source);
+    }
 }

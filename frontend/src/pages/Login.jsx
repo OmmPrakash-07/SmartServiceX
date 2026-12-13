@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 
 function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +47,8 @@ function Login() {
         <h2 className="text-xl font-semibold text-slate-800 mb-6">
           Login
         </h2>
+
+        {location.state?.message && <p role="status" className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-green-700">{location.state.message}</p>}
 
         {/* Error Message */}
         {error && (

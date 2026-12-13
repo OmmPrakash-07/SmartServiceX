@@ -112,6 +112,24 @@ public class AssignmentController {
         return ResponseEntity.ok(assignmentClient.getAssignmentsByEmployee(employeeId));
     }
 
+    @GetMapping("/employee-profile")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public ResponseEntity<AssignmentResponseDTO.EmployeeResponseDTO> getMyEmployeeProfile(Authentication authentication) {
+        Integer employeeId = ((UserPrincipal) authentication.getPrincipal()).employeeId();
+        if (employeeId == null) throw new org.springframework.security.access.AccessDeniedException("Employee account is not linked");
+        return ResponseEntity.ok(assignmentClient.getEmployee(employeeId));
+    }
+
+    public record AvailabilityRequest(@jakarta.validation.constraints.NotNull Boolean isAvailable) {}
+
+    @PutMapping("/employee-availability")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public ResponseEntity<AssignmentResponseDTO.EmployeeResponseDTO> updateMyAvailability(Authentication authentication, @Valid @RequestBody AvailabilityRequest request) {
+        Integer employeeId = ((UserPrincipal) authentication.getPrincipal()).employeeId();
+        if (employeeId == null) throw new org.springframework.security.access.AccessDeniedException("Employee account is not linked");
+        return ResponseEntity.ok(assignmentClient.updateAvailability(employeeId, request.isAvailable()));
+    }
+
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AssignmentResponseDTO> assignManually(@Valid @RequestBody ManualAssignmentRequest request) {

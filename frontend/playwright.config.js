@@ -1,5 +1,10 @@
 import process from "node:process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+
+const configDir = path.dirname(fileURLToPath(import.meta.url));
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= path.join(configDir, ".playwright-browsers");
 
 const externalBaseUrl = process.env.E2E_BASE_URL;
 const baseURL = externalBaseUrl || "http://127.0.0.1:5173";

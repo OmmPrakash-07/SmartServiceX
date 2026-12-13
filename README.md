@@ -17,22 +17,22 @@ Service requests often move between separate intake, triage, assignment, and rep
 
 ## Features
 
-- User registration, JWT login, password reset, complaint submission, history, and complaint status actions.
+- User registration, JWT login, password reset, self-service profile/contact editing, verified password changes, complaint submission, history, and complaint status actions.
 - Rule-based Python classification for complaint category and priority.
 - Java API orchestration and ownership checks.
-- .NET employee and assignment management, including automatic/manual assignment and status changes.
+- .NET employee and assignment management, including authenticated employee availability controls, automatic/manual assignment, workload-aware availability, and status changes.
 - Admin dashboard for users, complaints, employees, assignments, and PHP-backed reports.
 - Internal shared-token authentication for service-to-service endpoints.
 - Docker Compose development environment with health checks and database migrations.
 
-The repository does not yet provide a durable outbox/reconciliation worker, complete employee provisioning/profile management screens, or full browser coverage for every workflow. See [TASKS.md](TASKS.md) for remaining work.
+Durable outbox/reconciliation and full browser coverage for every workflow remain in progress. See [TASKS.md](TASKS.md) for verified status and blockers.
 
 ## Roles
 
 | Role | Current capabilities |
 | --- | --- |
 | User | Register, sign in, create and view owned complaints, and close or reopen eligible complaints. |
-| Employee | View linked assignments and update permitted assignment statuses. The Java API checks the authenticated employee mapping. |
+| Employee | View linked assignments, manage availability, and update permitted assignment statuses. The Java API checks the authenticated employee mapping. |
 | Admin | View management dashboards and reports, and manually assign or reassign complaints. |
 
 ## Architecture
@@ -50,6 +50,7 @@ flowchart LR
   Java -->|shared internal token| Python
   Java -->|shared internal token| PHP
   Java --> DB
+Java -. transactional outbox and recovery worker (planned) .-> DB
   DotNet --> DB
   PHP --> DB
 ```

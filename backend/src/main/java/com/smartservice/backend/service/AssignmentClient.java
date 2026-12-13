@@ -155,4 +155,15 @@ public class AssignmentClient {
 
         return Arrays.asList(employees);
     }
+
+    public AssignmentResponseDTO.EmployeeResponseDTO getEmployee(Integer employeeId) {
+        return secure(restClient.get().uri(assignmentServiceUrl + "/api/employees/" + employeeId))
+                .retrieve().body(AssignmentResponseDTO.EmployeeResponseDTO.class);
+    }
+
+    public AssignmentResponseDTO.EmployeeResponseDTO updateAvailability(Integer employeeId, boolean isAvailable) {
+        return secure(restClient.put().uri(assignmentServiceUrl + "/api/employees/" + employeeId + "/availability")
+                .body(Map.of("isAvailable", isAvailable)))
+                .retrieve().body(AssignmentResponseDTO.EmployeeResponseDTO.class);
+    }
 }

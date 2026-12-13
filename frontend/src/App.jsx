@@ -13,6 +13,7 @@ import Complaints from "./pages/Complaints";
 import ComplaintDetails from "./pages/ComplaintDetails";
 import EmployeeDashboard from "./pages/EmployeeDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import Profile from "./pages/Profile";
 
 import AdminRoute from "./components/AdminRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -70,6 +71,9 @@ function App() {
               </AdminRoute>
             }
           />
+
+          {/* Complaints */}
+          <Route path="/profile" element={<ProtectedRoute><Navbar /><Profile /></ProtectedRoute>} />
 
           {/* Complaints */}
           <Route
