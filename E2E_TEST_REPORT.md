@@ -25,3 +25,7 @@ This is API-level integration verification, not browser E2E. Employee/admin/prof
 ## Current browser blocker
 
 Playwright worker process did not produce assertion output in this Windows runtime despite local Chromium binaries. GitHub Actions did pass the protected-route smoke in both Phase 4 runs. Browser traces and screenshots were not produced locally because the runner did not reach a reported test failure.
+
+## Phase 5 recheck
+
+On 2026-12-13, the browser cache was found at `frontend/.playwright-browsers`; standalone Chromium launches and both protected-route projects pass using it. Playwright config now sets this workspace cache by default. The route smoke asserts desktop and mobile redirects. The test takes 12–17 seconds per project in this Windows environment and teardown remains slow. Authenticated role workflows remain outstanding.

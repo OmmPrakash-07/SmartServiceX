@@ -76,6 +76,9 @@ function Navbar() {
           </Link>
 
           {/* User Name */}
+          <Link to="/profile" className="text-sm font-medium text-slate-700 hover:text-blue-600">Profile</Link>
+
+          {/* User Name */}
           <span className="hidden sm:block text-sm font-medium text-slate-700">
             {user?.name || "User"}
           </span>

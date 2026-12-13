@@ -9,6 +9,7 @@ public class UserResponseDTO {
     private Long id;
     private String name;
     private String email;
+    private String phoneNumber;
     private Role role;
     private LocalDateTime createdAt;
 
@@ -29,6 +30,11 @@ public class UserResponseDTO {
         this.createdAt = createdAt;
     }
 
+    public UserResponseDTO(Long id, String name, String email, String phoneNumber, Role role, LocalDateTime createdAt) {
+        this(id, name, email, role, createdAt);
+        this.phoneNumber = phoneNumber;
+    }
+
     public Long getId() {
         return id;
     }
@@ -40,6 +46,8 @@ public class UserResponseDTO {
     public String getEmail() {
         return email;
     }
+
+    public String getPhoneNumber() { return phoneNumber; }
 
     public Role getRole() {
         return role;

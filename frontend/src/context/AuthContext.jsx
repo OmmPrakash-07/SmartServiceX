@@ -49,6 +49,12 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const refreshUser = (updatedUser) => {
+    const next = { ...user, ...updatedUser };
+    localStorage.setItem("user", JSON.stringify(next));
+    setUser(next);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -57,6 +63,7 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
+        refreshUser,
       }}
     >
       {children}

@@ -19,6 +19,12 @@ import com.smartservice.backend.security.UserPrincipal;
 @RequestMapping("/api/users")
 public class UserController {
 
+    public record ProfileUpdateRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120) String name,
+            @jakarta.validation.constraints.Email @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 255) String email,
+            @jakarta.validation.constraints.Pattern(regexp = "^$|^[+0-9() .-]{7,32}$", message = "Invalid phone number") String phoneNumber) {}
+    public record PasswordChangeRequest(@jakarta.validation.constraints.NotBlank String currentPassword,
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(min = 12, max = 128) String newPassword) {}
+
     public record EmployeeLinkRequest(@jakarta.validation.constraints.NotNull Integer employeeId) {}
 
     private final UserService userService;
@@ -77,4 +83,21 @@ public class UserController {
                 userService.getUserById(id)
         );
     }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserResponseDTO> getMyProfile(Authentication authentication) {
+        return ResponseEntity.ok(userService.getUserById(((UserPrincipal) authentication.getPrincipal()).userId()));
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<UserResponseDTO> updateMyProfile(Authentication authentication, @Valid @RequestBody ProfileUpdateRequest request) {
+        return ResponseEntity.ok(userService.updateProfile(((UserPrincipal) authentication.getPrincipal()).userId(), request.name(), request.email(), request.phoneNumber()));
+    }
+
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changeMyPassword(Authentication authentication, @Valid @RequestBody PasswordChangeRequest request) {
+        userService.changePassword(((UserPrincipal) authentication.getPrincipal()).userId(), request.currentPassword(), request.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+
 }

@@ -91,10 +91,12 @@ public class EmployeesController : ControllerBase
     [HttpPut("{id}/availability")]
     public async Task<IActionResult> UpdateAvailability(
     int id,
-    [FromBody] bool isAvailable)
+    [FromBody] UpdateAvailabilityRequest request)
     {
+        await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var employee = await _context.Employees
-            .FirstOrDefaultAsync(e => e.Id == id);
+            .FromSqlInterpolated($"SELECT * FROM \"Employees\" WHERE \"Id\" = {id} FOR UPDATE")
+            .FirstOrDefaultAsync();
 
         if (employee == null)
         {
@@ -104,10 +106,23 @@ public class EmployeesController : ControllerBase
             });
         }
 
-        employee.IsAvailable = isAvailable;
+        if (request.IsAvailable)
+        {
+            var hasActiveAssignment = await _context.Assignments.AnyAsync(a =>
+                a.EmployeeId == id && (a.Status == "ASSIGNED" || a.Status == "IN_PROGRESS"));
+            if (hasActiveAssignment)
+            {
+                return Conflict(new { message = "Complete active assignments before becoming available" });
+            }
+        }
+
+        employee.IsAvailable = request.IsAvailable;
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return Ok(employee);
     }
+
+    public sealed record UpdateAvailabilityRequest(bool IsAvailable);
 }

@@ -126,6 +126,36 @@ public class UserService {
         return principal != null && id.equals(principal.userId());
     }
 
+    @Transactional
+    public UserResponseDTO updateProfile(Long userId, String name, String email, String phoneNumber) {
+        try {
+            User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+            String normalizedEmail = email.trim().toLowerCase(java.util.Locale.ROOT);
+            if (!user.getEmail().equals(normalizedEmail) && userRepository.existsByEmail(normalizedEmail)) {
+                throw new org.springframework.dao.DuplicateKeyException("Email already registered");
+            }
+            user.setName(name.trim());
+            boolean emailChanged = !user.getEmail().equals(normalizedEmail);
+            user.setEmail(normalizedEmail);
+            user.setPhoneNumber(phoneNumber == null || phoneNumber.isBlank() ? null : phoneNumber.trim());
+            if (emailChanged) user.setTokenVersion(user.getTokenVersion() + 1);
+            return mapToDTO(userRepository.saveAndFlush(user));
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            throw new org.springframework.dao.DuplicateKeyException("Email already registered", ex);
+        }
+    }
+
+    @Transactional
+    public void changePassword(Long userId, String currentPassword, String newPassword) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Current password is incorrect");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        userRepository.save(user);
+    }
+
     public void linkEmployee(String email, Integer employeeId) {
         complaintService.linkEmployee(email, employeeId);
     }
@@ -136,6 +166,7 @@ public class UserService {
                 user.getId(),
                 user.getName(),
                 user.getEmail(),
+                user.getPhoneNumber(),
                 user.getRole(),
                 user.getCreatedAt()
         );

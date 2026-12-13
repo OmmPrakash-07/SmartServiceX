@@ -61,6 +61,14 @@ Branch: `security-hardening`
 
 ## Verification notes
 
+## Phase 5 source changes (not yet runtime verified)
+
+- Java source now provides `/api/users/me` profile read/update and `/api/users/me/password`; updates derive user ID from the JWT principal, never accept a role, protect duplicate email, verify current password, and revoke existing tokens by incrementing `token_version`. These endpoints remain uncompiled/unverified in Phase 5.
+- User profiles now include optional `phone_number` through additive Flyway migration V3. Existing schema rows are preserved.
+- Java source adds employee-self endpoints that proxy linked employee profile and availability through the internal token. The employee ID comes from the current principal. The .NET availability operation refuses to mark an employee available while active assignments exist; automatic selection already filters to available employees under row lock.
+- Responsive profile and employee availability UI is implemented. Java tests pass 17/17, Flyway V3 applied on PostgreSQL 16.15, profile API lifecycle checks pass, frontend lint/build pass, and desktop/mobile protected-route checks pass. Employee-linked availability remains to be live-tested with a linked employee identity.
+- Transactional outbox/reconciliation, expanded admin filters, full browser workflows, online dependency scans and running Java container auth verification remain open.
+
 ## Phase 4 revalidation (2026-12-13)
 
 The historical limitations below reflect earlier sessions. In Phase 4 Docker became available under authorized execution. All six isolated Compose services reported healthy; disposable PostgreSQL accepted EF and Flyway migrations and a fresh Java-only schema was also migrated. The duplicate-assignment query returned zero rows. Live service calls verified internal token enforcement, the complaint lifecycle, status synchronization, idempotent creation, authorization denials, reassignment, and Java-to-PHP reporting. See `DATABASE_MIGRATION_REPORT.md` and `INTEGRATION_TEST_REPORT.md` for detail.
