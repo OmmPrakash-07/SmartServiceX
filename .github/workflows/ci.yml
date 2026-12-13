@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, security-hardening]
+    branches: [main, security-hardening, fix/playwright-ci-browser-path]
   pull_request:
     branches: [main]
 
