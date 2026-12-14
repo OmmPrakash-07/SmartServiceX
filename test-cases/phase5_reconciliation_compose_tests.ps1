@@ -27,15 +27,17 @@ function Assert-Check([bool]$Condition, [string]$Name, [string]$Details = '') {
 function Convert-HttpErrorResponse($Exception) {
     $response = $Exception.Response
     if ($null -eq $response) { throw $Exception }
-    $content = ''
-    if ($response.Content -is [string]) {
+    $content = if ($Exception.ErrorDetails -and $Exception.ErrorDetails.Message) { $Exception.ErrorDetails.Message } else { '' }
+    if (-not $content -and $response.Content -is [string]) {
         $content = $response.Content
-    } elseif ($null -ne $response.Content -and $response.Content.PSObject.Methods['ReadAsStringAsync']) {
-        $content = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
-    } elseif ($response.PSObject.Methods['GetResponseStream']) {
-        $reader = New-Object System.IO.StreamReader($response.GetResponseStream())
-        $content = $reader.ReadToEnd()
-        $reader.Dispose()
+    } elseif (-not $content -and $null -ne $response.Content -and $response.Content.PSObject.Methods['ReadAsStringAsync']) {
+        try { $content = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() } catch { $content = '' }
+    } elseif (-not $content -and $response.PSObject.Methods['GetResponseStream']) {
+        try {
+            $reader = New-Object System.IO.StreamReader($response.GetResponseStream())
+            $content = $reader.ReadToEnd()
+            $reader.Dispose()
+        } catch { $content = '' }
     }
     $parsed = $null
     if ($content) { try { $parsed = $content | ConvertFrom-Json } catch {} }
