@@ -13,6 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $script:passed = 0
 $script:failed = 0
+$script:supportsSkipHttpErrorCheck = (Get-Command Invoke-WebRequest).Parameters.ContainsKey('SkipHttpErrorCheck')
 $apiRoot = $ApiBaseUrl.TrimEnd('/')
 
 function Assert-Check([bool]$Condition, [string]$Name, [string]$Details = '') {
@@ -52,6 +53,7 @@ function Invoke-Api([string]$Method, [string]$Path, [string]$Token = $null, $Bod
         $params.ContentType = 'application/json'
         $params.Body = ConvertTo-Json -InputObject $Body -Depth 20 -Compress
     }
+    if ($script:supportsSkipHttpErrorCheck) { $params.SkipHttpErrorCheck = $true }
     try {
         $response = Invoke-WebRequest @params
         $parsed = $null
@@ -70,6 +72,7 @@ function Invoke-DotNetApi([string]$Method, [string]$Path, $Body = $null) {
         $params.ContentType = 'application/json'
         $params.Body = ConvertTo-Json -InputObject $Body -Depth 20 -Compress
     }
+    if ($script:supportsSkipHttpErrorCheck) { $params.SkipHttpErrorCheck = $true }
     try {
         $response = Invoke-WebRequest @params
         $parsed = $null
@@ -156,7 +159,9 @@ function Invoke-ConcurrentRequests([string]$PathA, [string]$TokenA, [string]$Pat
             Start-Sleep -Milliseconds 10
         }
         try {
-            $r = Invoke-WebRequest -Uri "$Api$Path" -Method POST -Headers @{ Authorization = "Bearer $Token" } -TimeoutSec 15 -UseBasicParsing
+            $params = @{ Uri = "$Api$Path"; Method = 'POST'; Headers = @{ Authorization = "Bearer $Token" }; TimeoutSec = 15; UseBasicParsing = $true }
+            if ((Get-Command Invoke-WebRequest).Parameters.ContainsKey('SkipHttpErrorCheck')) { $params.SkipHttpErrorCheck = $true }
+            $r = Invoke-WebRequest @params
             return [int]$r.StatusCode
         } catch {
             if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode }
