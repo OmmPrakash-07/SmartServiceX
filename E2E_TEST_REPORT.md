@@ -50,4 +50,6 @@ After aligning Playwright's default origin to `http://localhost:5173`, independe
 
 The latest serial desktop/mobile run against `http://localhost:18080/api` passed **4/4**: protected-page redirect and registration/login on desktop Chromium and mobile Chromium. The registration test exercised the isolated current-source Java service. Frontend lint/build also passed after removing the generated Docker staging directory from the lint workspace; npm audit reported 0 findings at the moderate threshold.
 
+The PR's latest GitHub Actions run `49401519092`, attempt 2, also passed the `frontend-e2e` job on Linux. The PR remains draft for distributed reliability and security gaps outside browser coverage.
+
 The four existing desktop and mobile Chromium cases passed serially against the isolated current-source Java API (`E2E_API_BASE_URL=http://localhost:18081/api`): protected-route redirects and registration/login assertions, **4 passed**. The first parallel attempt timed out during Playwright page setup before assertions; rerunning with one worker executed all assertions successfully. Trace artifacts from the failed setup remain under `frontend/test-results/` as diagnostics.

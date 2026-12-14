@@ -197,6 +197,14 @@
 - [ ] Java, Python, and container advisory coverage remains incomplete. `dotnet list package --vulnerable` reported no vulnerable packages from its configured source, but NU1900 shows the restore advisory feed was unavailable. TLS verification was not bypassed. Python audit tooling is unavailable and Docker Scout scan was blocked by automatic review due external metadata egress. `npm audit` is the only fresh complete advisory result. The current Compose Python image also does not reflect the changed requirements file.
 - [ ] Complaint 1 remains unchanged and requires manual review; `BLOCKED_MANUAL` is an audited hold, not a cross-service repair. Phase 5 remains **not release-ready** until the fault-injection matrix, advisory coverage, and remaining migration/restore checks are automated and verified.
 
+### GitHub delivery (2026-12-15)
+
+- [x] Fetched `origin/main` at `43eac813acb609b6bc58066b29ab1ec9c91e7eb8`; created `phase5-reliability-review` from that commit and preserved the prior working diff in a retained stash during branch creation.
+- [x] Committed and pushed Phase 5 work: `98391141` (`feat: add audited Phase 5 complaint recovery`), `54f25c1` (PowerShell Core response parsing), `ac0e306` (stale-state diagnostics), and `49ca74a` (PowerShell 7 non-throwing HTTP errors). Latest verified remote head at time of report: `49ca74af5bc92633572644e81af6a1fbaae76ac2`.
+- [x] Opened [draft PR #6](https://github.com/OmmPrakash-07/SmartServiceX/pull/6) targeting `main`; no merge or deployment performed.
+- [x] Latest GitHub Actions run `49401519092`, attempt 2, passed **7/7 jobs**, including Docker Compose and all 25 PostgreSQL-backed integration checks. Attempt 1 exposed a PowerShell Core response-body issue; attempt 2 passed after the helper fix. A separate retry succeeded after a transient Maven Central HTTP 429.
+- [ ] Keep PR in draft until the remaining worker crash/lease/claim concurrency matrix and security advisory coverage are completed.
+
 This continuation tested the current uncommitted source and preserved all existing Compose volumes. The six existing `smx-phase5` containers remained healthy but still run their earlier images. Docker Hub returned an HTTPS/TLS protocol error for the Eclipse Temurin manifest and the .NET SDK-stage transfer had stalled previously. Current-source Java and .NET test sidecars were built from the locally built Java artifact and .NET publish output over compatible cached runtimes; these sidecars are not the six Compose application containers.
 
 - Java clean suite: **35 passed, 0 failed, 0 errors, 0 skipped** (11 Surefire suites).

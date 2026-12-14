@@ -77,6 +77,8 @@ Added `phase5_reconciliation_compose_tests.ps1`; latest run passed **25 checks, 
 
 The run found and closed a lifecycle regression: authenticated `RESOLVED` from `IN_PROGRESS` had no matching service transition case. A unit regression now verifies durable lifecycle outbox creation for that transition.
 
+GitHub Actions run `49401519092`, attempt 2, passed the same PostgreSQL-backed script on PowerShell Core with **25/25** checks. The final CI run's Docker Compose, backend, assignment-service, frontend, Playwright, Python, and PHP jobs all passed.
+
 Still needed for repeatable reliability coverage: downstream commit with lost response, Java crash before acknowledgement, worker lease expiry/reclamation, concurrent PostgreSQL `SKIP LOCKED` worker claims, and deterministic reassignment/closure race. Do not count prior live experiments as automated tests.
 
 This continuation tested the current uncommitted source and preserved all existing Compose volumes. The six existing `smx-phase5` containers remained healthy but still run their earlier images. Docker Hub returned an HTTPS/TLS protocol error for the Eclipse Temurin manifest and the .NET SDK-stage transfer had stalled previously. Current-source Java and .NET test sidecars were built from the locally built Java artifact and .NET publish output over compatible cached runtimes; these sidecars are not the six Compose application containers.

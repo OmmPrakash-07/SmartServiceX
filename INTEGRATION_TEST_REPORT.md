@@ -133,6 +133,8 @@ Still outstanding: repair-capable .NET mutation endpoint (not safe for this evid
 
 This is not the full requested fault matrix. No automated assertion in this run simulated a lost downstream response after commit, Java crash before acknowledgement, lease expiration/reclaim, concurrent Java worker claims using PostgreSQL `SKIP LOCKED`, or repeated closure/reassignment races. Those remain release blockers and must not be inferred from the live experiments recorded above.
 
+The same test script passed in GitHub Actions run `49401519092`, attempt 2, on the Linux PowerShell Core runner: **25 passed, 0 failed**. This verified the PowerShell Core HTTP-error handling in CI. The run's first attempt found a disposed-response-body problem; the integration helper was updated to use `-SkipHttpErrorCheck` when supported and the subsequent run passed.
+
 This continuation tested the current uncommitted source and preserved all existing Compose volumes. The six existing `smx-phase5` containers remained healthy but still run their earlier images. Docker Hub returned an HTTPS/TLS protocol error for the Eclipse Temurin manifest and the .NET SDK-stage transfer had stalled previously. Current-source Java and .NET test sidecars were built from the locally built Java artifact and .NET publish output over compatible cached runtimes; these sidecars are not the six Compose application containers.
 
 - Java clean suite: **35 passed, 0 failed, 0 errors, 0 skipped** (11 Surefire suites).
