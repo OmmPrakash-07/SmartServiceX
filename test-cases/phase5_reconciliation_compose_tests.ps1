@@ -218,14 +218,14 @@ $staleApprovalComplaint = New-DeadComplaint $owner.Token $owner.Email
 $staleApproval = New-Proposal $staleApprovalComplaint $requester.Token ([Guid]::NewGuid().ToString())
 [void](Invoke-TestSql "UPDATE complaints SET aggregate_version=aggregate_version+1 WHERE id=$staleApprovalComplaint")
 $staleApprovalResult = Invoke-Api POST "/api/admin/recovery/events/operations/$($staleApproval.Operation.operationId)/approve" $approver.Token
-Assert-Check ($staleApprovalResult.Status -eq 409 -and $staleApprovalResult.Body.state -eq 'CANCELLED' -and $staleApprovalResult.Body.lastFailureCategory -eq 'PREVIEW_STALE') 'stale preview rejected at approval'
+Assert-Check ($staleApprovalResult.Status -eq 409 -and $staleApprovalResult.Body.state -eq 'CANCELLED' -and $staleApprovalResult.Body.lastFailureCategory -eq 'PREVIEW_STALE') 'stale preview rejected at approval' "HTTP $($staleApprovalResult.Status); response $($staleApprovalResult.Body | ConvertTo-Json -Compress -Depth 8)"
 
 $staleExecutionComplaint = New-DeadComplaint $owner.Token $owner.Email
 $staleExecution = New-Proposal $staleExecutionComplaint $requester.Token ([Guid]::NewGuid().ToString())
 [void](Invoke-Api POST "/api/admin/recovery/events/operations/$($staleExecution.Operation.operationId)/approve" $approver.Token)
 [void](Invoke-TestSql "UPDATE complaints SET aggregate_version=aggregate_version+1 WHERE id=$staleExecutionComplaint")
 $staleExecutionResult = Invoke-Api POST "/api/admin/recovery/events/operations/$($staleExecution.Operation.operationId)/execute" $approver.Token
-Assert-Check ($staleExecutionResult.Status -eq 409 -and $staleExecutionResult.Body.state -eq 'CANCELLED' -and $staleExecutionResult.Body.lastFailureCategory -eq 'STATE_CHANGED_BEFORE_EXECUTION') 'state change rejected at execution'
+Assert-Check ($staleExecutionResult.Status -eq 409 -and $staleExecutionResult.Body.state -eq 'CANCELLED' -and $staleExecutionResult.Body.lastFailureCategory -eq 'STATE_CHANGED_BEFORE_EXECUTION') 'state change rejected at execution' "HTTP $($staleExecutionResult.Status); response $($staleExecutionResult.Body | ConvertTo-Json -Compress -Depth 8)"
 
 $approvalRaceComplaint = New-DeadComplaint $owner.Token $owner.Email
 $approvalRace = New-Proposal $approvalRaceComplaint $requester.Token ([Guid]::NewGuid().ToString())
