@@ -10,6 +10,12 @@ public class Assignment
 
     public string Status { get; set; } = "ASSIGNED";
 
+    public long LastAppliedLifecycleVersion { get; set; }
+
+    public string? LastAppliedIdempotencyKey { get; set; }
+
+    public string? LastAppliedCommand { get; set; }
+
     public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
 
     public Employee? Employee { get; set; }

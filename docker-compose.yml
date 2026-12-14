@@ -38,6 +38,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     expose: ["10000"]
+    ports: ["127.0.0.1:${DOTNET_SERVICE_HOST_PORT:-18100}:10000"]
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:10000/health"]
       interval: 20s
@@ -54,6 +55,7 @@ services:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
       SPRING_FLYWAY_BASELINE_ON_MIGRATE: "true"
       SPRING_FLYWAY_BASELINE_VERSION: "0"
+      OUTBOX_INITIAL_DELAY_MS: ${OUTBOX_INITIAL_DELAY_MS:-1000}
       ASSIGNMENT_SERVICE_URL: http://dotnet-service:10000
       CLASSIFICATION_SERVICE_URL: http://python-service:10000
       REPORTING_SERVICE_URL: http://php-reporting:10000

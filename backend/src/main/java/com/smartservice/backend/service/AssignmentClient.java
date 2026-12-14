@@ -38,12 +38,16 @@ public class AssignmentClient {
 
     public AssignmentResponseDTO autoAssign(
             Long complaintId,
-            String department) {
+            String department,
+            long lifecycleVersion,
+            String idempotencyKey,
+            String status,
+            Integer employeeId) {
 
         AutoAssignmentRequestDTO request =
                 new AutoAssignmentRequestDTO(
                         complaintId,
-                        department);
+                        department, lifecycleVersion, idempotencyKey, status, employeeId);
 
         return secure(restClient
                 .post()
@@ -54,6 +58,25 @@ public class AssignmentClient {
                 .body(request))
                 .retrieve()
                 .body(AssignmentResponseDTO.class);
+    }
+
+    public AssignmentResponseDTO applyLifecycle(long complaintId, long version, String key, String status,
+            Integer employeeId, String department) {
+        if ("REOPENED".equals(status) || "CLOSED".equals(status)) {
+            AutoAssignmentRequestDTO command = new AutoAssignmentRequestDTO(complaintId, department, version, key, status, null);
+            return secure(restClient.post().uri(assignmentServiceUrl + "/api/assignments/auto").body(command))
+                    .retrieve().body(AssignmentResponseDTO.class);
+        }
+        if ("ASSIGNED".equals(status)) {
+            AutoAssignmentRequestDTO command = new AutoAssignmentRequestDTO(complaintId, department, version, key, status, employeeId);
+            return secure(restClient.post().uri(assignmentServiceUrl + "/api/assignments/auto").body(command))
+                    .retrieve().body(AssignmentResponseDTO.class);
+        }
+        AssignmentResponseDTO current = getAssignmentByComplaintId(complaintId);
+        if (current == null || current.getId() == null || current.getEmployeeId() == null)
+            throw new IllegalStateException("Assignment required for lifecycle transition");
+        String assignmentStatus = "RESOLVED".equals(status) ? "COMPLETED" : status;
+        return updateAssignmentStatus(current.getId(), assignmentStatus, current.getEmployeeId(), complaintId, version, key);
     }
 
     public AssignmentResponseDTO getAssignmentByComplaintId(
@@ -109,7 +132,10 @@ public class AssignmentClient {
     public AssignmentResponseDTO updateAssignmentStatus(
             Long assignmentId,
             String status,
-            Integer employeeId
+            Integer employeeId,
+            Long complaintId,
+            long lifecycleVersion,
+            String idempotencyKey
     ) {
 
         return secure(restClient
@@ -120,22 +146,15 @@ public class AssignmentClient {
                                 + assignmentId
                                 + "/status"
                 )
-                .body(Map.of("status", status, "employeeId", employeeId)))
+                .body(Map.of("status", status, "employeeId", employeeId, "lifecycleVersion", lifecycleVersion, "idempotencyKey", idempotencyKey, "complaintId", complaintId)))
                 .retrieve()
                 .body(AssignmentResponseDTO.class);
     }
 
-    public AssignmentResponseDTO assignManually(Long complaintId, Integer employeeId) {
+    public AssignmentResponseDTO assignManually(Long complaintId, Integer employeeId, long lifecycleVersion, String idempotencyKey) {
         return secure(restClient.post()
                 .uri(assignmentServiceUrl + "/api/assignments")
-                .body(java.util.Map.of("complaintId", complaintId, "employeeId", employeeId)))
-                .retrieve()
-                .body(AssignmentResponseDTO.class);
-    }
-
-    public AssignmentResponseDTO reopenAssignment(long complaintId) {
-        return secure(restClient.post()
-                .uri(assignmentServiceUrl + "/api/assignments/complaint/" + complaintId + "/reopen"))
+                .body(java.util.Map.of("complaintId", complaintId, "employeeId", employeeId, "lifecycleVersion", lifecycleVersion, "idempotencyKey", idempotencyKey)))
                 .retrieve()
                 .body(AssignmentResponseDTO.class);
     }

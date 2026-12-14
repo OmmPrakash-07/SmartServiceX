@@ -36,6 +36,19 @@ namespace dotnet_service.Migrations
                     b.Property<long>("ComplaintId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("LastAppliedCommand")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("LastAppliedIdempotencyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("LastAppliedLifecycleVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<int>("EmployeeId")
                         .HasColumnType("integer");
 

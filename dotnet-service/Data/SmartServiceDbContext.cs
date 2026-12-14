@@ -35,5 +35,17 @@ public class SmartServiceDbContext : DbContext
             .HasIndex(a => a.ComplaintId)
             .IsUnique();
 
+        modelBuilder.Entity<Assignment>()
+            .Property(a => a.LastAppliedLifecycleVersion)
+            .HasDefaultValue(0L);
+
+        modelBuilder.Entity<Assignment>()
+            .Property(a => a.LastAppliedIdempotencyKey)
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<Assignment>()
+            .Property(a => a.LastAppliedCommand)
+            .HasMaxLength(32);
+
     }
 }

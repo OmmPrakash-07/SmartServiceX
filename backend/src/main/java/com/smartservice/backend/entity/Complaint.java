@@ -14,6 +14,9 @@ public class Complaint {
     @Column(name = "idempotency_key", length = 100)
     private String idempotencyKey;
 
+    @Column(name = "aggregate_version", nullable = false)
+    private long aggregateVersion;
+
     @Column(nullable = false)
     private String title;
 
@@ -88,6 +91,8 @@ public class Complaint {
 
     public String getIdempotencyKey() { return idempotencyKey; }
     public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
+    public long getAggregateVersion() { return aggregateVersion; }
+    public void setAggregateVersion(long aggregateVersion) { this.aggregateVersion = aggregateVersion; }
 
     public void setId(Long id) {
         this.id = id;

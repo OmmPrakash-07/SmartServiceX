@@ -7,6 +7,7 @@ import com.smartservice.backend.dto.ComplaintResponseDTO;
 import com.smartservice.backend.dto.UserResponseDTO;
 import com.smartservice.backend.entity.Complaint;
 import com.smartservice.backend.entity.ComplaintStatus;
+import com.smartservice.backend.entity.OutboxEvent;
 import com.smartservice.backend.entity.Priority;
 import com.smartservice.backend.entity.User;
 import com.smartservice.backend.repository.ComplaintRepository;
@@ -14,7 +15,8 @@ import com.smartservice.backend.repository.UserRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.util.UUID;
 
 import java.util.List;
 
@@ -26,19 +28,32 @@ public class ComplaintService {
     private final AssignmentClient assignmentClient;
     private final DepartmentMappingService departmentMappingService;
     private final ClassificationClient classificationClient;
+    private final ComplaintOutboxService complaintOutboxService;
+    private final OutboxWorker outboxWorker;
 
+    @Autowired
     public ComplaintService(
             ComplaintRepository complaintRepository,
             UserRepository userRepository,
             AssignmentClient assignmentClient,
             DepartmentMappingService departmentMappingService,
-            ClassificationClient classificationClient
+            ClassificationClient classificationClient,
+            ComplaintOutboxService complaintOutboxService,
+            OutboxWorker outboxWorker
     ) {
         this.complaintRepository = complaintRepository;
         this.userRepository = userRepository;
         this.assignmentClient = assignmentClient;
         this.departmentMappingService = departmentMappingService;
         this.classificationClient = classificationClient;
+        this.complaintOutboxService = complaintOutboxService;
+        this.outboxWorker = outboxWorker;
+    }
+
+    public ComplaintService(ComplaintRepository complaintRepository, UserRepository userRepository,
+            AssignmentClient assignmentClient, DepartmentMappingService departmentMappingService,
+            ClassificationClient classificationClient) {
+        this(complaintRepository, userRepository, assignmentClient, departmentMappingService, classificationClient, null, null);
     }
 
     public Integer getEmployeeId(String email) {
@@ -97,7 +112,7 @@ public class ComplaintService {
         user.setEmployeeId(employeeId);
     }
 
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional
     public ComplaintResponseDTO createComplaint(
             ComplaintCreateRequestDTO request,
             String email,
@@ -115,14 +130,9 @@ public class ComplaintService {
                 Complaint existingComplaint = existing.get();
                 if (existingComplaint.getStatus() == ComplaintStatus.OPEN) {
                     String department = departmentMappingService.getDepartment(existingComplaint.getCategory());
-                    AssignmentResponseDTO assignment = assignmentClient.autoAssign(existingComplaint.getId(), department);
-                    if (assignment == null || assignment.getComplaintId() == null || !assignment.getComplaintId().equals(existingComplaint.getId())) {
-                        throw new IllegalStateException("Assignment service returned an invalid assignment response");
-                    }
-                    existingComplaint.setStatus(ComplaintStatus.ASSIGNED);
-                    existingComplaint = complaintRepository.save(existingComplaint);
+                    complaintOutboxService.ensureAssignmentEvent(existingComplaint, department);
                 }
-                return mapToDTO(existingComplaint);
+                return mapToDTO(complaintRepository.findByIdWithUser(existingComplaint.getId()).orElse(existingComplaint));
             }
         }
 
@@ -140,42 +150,10 @@ public class ComplaintService {
          * Create the complaint using the category
          * and priority returned by the classifier.
          */
-        Complaint complaint = new Complaint(
-                request.getTitle(),
-                request.getDescription(),
-                classification.getCategory(),
-                Priority.valueOf(
-                        classification.getPriority().toUpperCase()
-                ),
-                user
-        );
-
-        complaint.setStatus(ComplaintStatus.OPEN);
-
-        complaint.setIdempotencyKey(idempotencyKey);
-        Complaint savedComplaint = complaintRepository.save(complaint);
-
-        /*
-         * Determine the department from the classified
-         * complaint category.
-         */
-        String department =
-                departmentMappingService.getDepartment(
-                        classification.getCategory()
-                );
-
-        /*
-         * Automatically assign the complaint
-         * through the C# Assignment Service.
-         */
-        AssignmentResponseDTO assignment = assignmentClient.autoAssign(savedComplaint.getId(), department);
-        if (assignment == null || assignment.getComplaintId() == null || !assignment.getComplaintId().equals(savedComplaint.getId())) {
-            throw new IllegalStateException("Assignment service returned an invalid assignment response");
-        }
-
-        savedComplaint.setStatus(ComplaintStatus.ASSIGNED);
-        savedComplaint = complaintRepository.save(savedComplaint);
-
+        String department = departmentMappingService.getDepartment(classification.getCategory());
+        var created = complaintOutboxService.create(user, request.getTitle(), request.getDescription(), classification, idempotencyKey, department);
+        Complaint savedComplaint = complaintRepository.findByIdWithUser(created.complaintId())
+                .orElseThrow(() -> new IllegalStateException("Created complaint is not readable"));
         return mapToDTO(savedComplaint);
     }
 
@@ -244,24 +222,19 @@ public class ComplaintService {
         return assignmentClient.getAllAssignments();
     }
 
+    @Transactional
     public ComplaintResponseDTO updateStatus(
             Long id,
             ComplaintStatus status,
             String email
     ) {
 
-        Complaint complaint = getComplaintEntityById(id);
+        Complaint complaint = complaintOutboxService != null ? complaintOutboxService.getComplaint(id) : getComplaintEntityById(id);
         User requester = userRepository.findByEmail(email).orElseThrow();
         boolean admin = requester.getRole() == com.smartservice.backend.entity.Role.ADMIN;
         boolean owner = complaint.getUser().getId().equals(requester.getId());
         if (status == ComplaintStatus.REOPENED) {
-            if (!admin && !owner) {
-                throw new AccessDeniedException("Access denied");
-            }
-            if (complaint.getStatus() != ComplaintStatus.RESOLVED && complaint.getStatus() != ComplaintStatus.CLOSED) {
-                throw new IllegalArgumentException("Only resolved complaints can be reopened");
-            }
-            assignmentClient.reopenAssignment(id);
+            if (!admin && !owner) throw new AccessDeniedException("Access denied");
         } else if (status == ComplaintStatus.CLOSED) {
             if (!admin && !owner) throw new AccessDeniedException("Access denied");
             if (complaint.getStatus() != ComplaintStatus.RESOLVED) {
@@ -271,7 +244,6 @@ public class ComplaintService {
             if (assignment == null || assignment.getId() == null || assignment.getEmployeeId() == null) {
                 throw new IllegalStateException("A resolved complaint must have an active assignment record");
             }
-            assignmentClient.updateAssignmentStatus(assignment.getId(), "CLOSED", assignment.getEmployeeId());
         } else if (requester.getRole() != com.smartservice.backend.entity.Role.ADMIN
                 && requester.getRole() != com.smartservice.backend.entity.Role.EMPLOYEE) {
             throw new AccessDeniedException("Access denied");
@@ -284,16 +256,18 @@ public class ComplaintService {
             case CLOSED -> complaint.getStatus() == ComplaintStatus.RESOLVED;
             case REOPENED -> complaint.getStatus() == ComplaintStatus.RESOLVED || complaint.getStatus() == ComplaintStatus.CLOSED;
             case IN_PROGRESS -> complaint.getStatus() == ComplaintStatus.ASSIGNED || complaint.getStatus() == ComplaintStatus.REOPENED;
+          case RESOLVED -> complaint.getStatus() == ComplaintStatus.IN_PROGRESS;
             case ASSIGNED -> complaint.getStatus() == ComplaintStatus.OPEN || complaint.getStatus() == ComplaintStatus.REOPENED;
             default -> false;
         });
         if (!valid) {
             throw new IllegalArgumentException("Invalid complaint status transition");
         }
-        complaint.setStatus(status);
-
-        Complaint updatedComplaint =
-                complaintRepository.save(complaint);
+        String eventType = OutboxEvent.LIFECYCLE;
+        var eventId = complaintOutboxService.transition(id, complaint.getStatus(), status,
+                eventType, java.util.Map.of("status", status.name(), "sourceStatus", complaint.getStatus().name(), "department", departmentMappingService.getDepartment(complaint.getCategory()), "idempotencyKey", UUID.randomUUID().toString()));
+        if (outboxWorker != null) outboxWorker.process(eventId);
+        Complaint updatedComplaint = complaintOutboxService.getComplaint(id);
 
         return mapToDTO(updatedComplaint);
     }
@@ -307,8 +281,42 @@ public class ComplaintService {
             default -> false;
         };
         if (!valid) throw new IllegalArgumentException("Invalid complaint status transition");
+        String department = departmentMappingService.getDepartment(complaint.getCategory());
         complaint.setStatus(status);
-        return mapToDTO(complaintRepository.save(complaint));
+        complaint.setAggregateVersion(complaint.getAggregateVersion() + 1);
+        var saved = complaintRepository.save(complaint);
+        if (ComplaintStatus.ASSIGNED == status && complaintOutboxService != null) {
+            complaintOutboxService.ensureAssignmentEvent(saved, department);
+        }
+        return mapToDTO(saved);
+    }
+
+    @Transactional
+    public AssignmentResponseDTO assignManually(Long complaintId, Integer employeeId) {
+        Complaint complaint = complaintOutboxService.getComplaint(complaintId);
+        if (complaint.getStatus() != ComplaintStatus.OPEN && complaint.getStatus() != ComplaintStatus.REOPENED)
+            throw new IllegalArgumentException("Only open or reopened complaints can be assigned");
+        String department = departmentMappingService.getDepartment(complaint.getCategory());
+        String key = UUID.randomUUID().toString();
+        var eventId = complaintOutboxService.transition(complaintId, complaint.getStatus(), ComplaintStatus.ASSIGNED,
+                OutboxEvent.DESIRED_ASSIGNMENT, java.util.Map.of("department", department, "status", "ASSIGNED", "sourceStatus", complaint.getStatus().name(), "employeeId", employeeId.toString(), "manual", "true", "idempotencyKey", key));
+        outboxWorker.process(eventId);
+        return assignmentClient.getAssignmentByComplaintId(complaintId);
+    }
+
+    @Transactional
+    public AssignmentResponseDTO applyAssignmentTransition(Long complaintId, ComplaintStatus target, Long assignmentId, Integer employeeId) {
+        Complaint complaint = complaintOutboxService.getComplaint(complaintId);
+        if (complaint.getStatus() == target) return assignmentClient.getAssignmentByComplaintId(complaintId);
+        ComplaintStatus expected = target == ComplaintStatus.IN_PROGRESS ? ComplaintStatus.ASSIGNED :
+                target == ComplaintStatus.RESOLVED ? ComplaintStatus.IN_PROGRESS : ComplaintStatus.RESOLVED;
+        if (complaint.getStatus() != expected) throw new IllegalArgumentException("Invalid complaint lifecycle transition");
+        String department = departmentMappingService.getDepartment(complaint.getCategory());
+        String key = UUID.randomUUID().toString();
+        var eventId = complaintOutboxService.transition(complaintId, expected, target, "LIFECYCLE",
+                java.util.Map.of("department", department, "status", target.name(), "sourceStatus", expected.name(), "employeeId", employeeId.toString(), "idempotencyKey", key));
+        outboxWorker.process(eventId);
+        return assignmentClient.getAssignmentByComplaintId(complaintId);
     }
 
     private void requireOwnerOrAdmin(Complaint complaint, String email) {
