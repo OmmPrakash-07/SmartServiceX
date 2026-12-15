@@ -25,7 +25,7 @@ Service requests often move between separate intake, triage, assignment, and rep
 - Internal shared-token authentication for service-to-service endpoints.
 - Docker Compose development environment with health checks and database migrations.
 
-The PostgreSQL outbox synchronizes assignment and complaint lifecycle changes with version-checked, idempotent assignment-service commands. Administrator recovery currently supports an audited manual hold; automated cross-service repair and the complete crash/concurrency test matrix remain in progress. See [recovery details](DISTRIBUTED_RECOVERY.md) and [TASKS.md](TASKS.md).
+The PostgreSQL outbox synchronizes assignment and complaint lifecycle changes with version-checked, idempotent assignment-service commands. Administrator recovery supports an audited manual hold only; it does not repair cross-service state. The distributed crash/concurrency matrix remains incomplete, so Phase 5 is not release-ready. See [recovery details](DISTRIBUTED_RECOVERY.md) and [TASKS.md](TASKS.md).
 
 ## Roles
 

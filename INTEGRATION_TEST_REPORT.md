@@ -137,6 +137,12 @@ The same test script passed in GitHub Actions run `49401519092`, attempt 2, on t
 
 This continuation tested the current uncommitted source and preserved all existing Compose volumes. The six existing `smx-phase5` containers remained healthy but still run their earlier images. Docker Hub returned an HTTPS/TLS protocol error for the Eclipse Temurin manifest and the .NET SDK-stage transfer had stalled previously. Current-source Java and .NET test sidecars were built from the locally built Java artifact and .NET publish output over compatible cached runtimes; these sidecars are not the six Compose application containers.
 
+## Final hardening rerun (2026-12-16)
+
+This checkout is `c376b06bd53d5fe3408b9c6d4023907bb6ac127e`, matching the fetched remote branch. Local Java tests passed **40/40** and .NET tests passed **10/10**. GitHub Actions run `49403031242` passed all **7/7** jobs; its disposable Compose job rebuilt services and completed **25/25** PostgreSQL-backed checks. That suite is not the requested distributed failure matrix: manual-hold restart and ordinary duplicate/version cases are covered, while crash-before-ack, lost response, lease reclaim, competing worker claims, and deterministic close/reassign contention are not repeatable tests yet.
+
+Local Docker was unavailable: `com.docker.service` was stopped and `Start-Service` returned “Cannot open com.docker.service service on computer '.'.” The Docker engine pipe was absent. No local Compose services, volumes, migrations, or backups were changed. Fresh V1–V6, V5-to-V6, and V6 restore outcomes remain supported by the earlier disposable run above and were not repeated today.
+
 - Java clean suite: **35 passed, 0 failed, 0 errors, 0 skipped** (11 Surefire suites).
 - .NET explicit test project: **10 passed, 0 failed**. Build succeeded; NU1900 reports the NuGet vulnerability feed could not be reached. TLS verification was not disabled.
 - Python: **3 passed** in a disposable container with the source mounted read-only.

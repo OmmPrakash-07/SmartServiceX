@@ -132,4 +132,10 @@ This continuation tested the current uncommitted source and preserved all existi
 
 The hold is a safe disposition and audit record, not a cross-service repair. Complaint 1 in the existing `smx-phase5` database was not changed. It remains a manual-review case; missing history was not fabricated, the downstream version was not decremented, and the DEAD event was retained.
 
+## Final hardening status (2026-12-16)
+
+`BLOCKED_MANUAL` records an audited manual disposition and preserves the source `DEAD` event, complaint row, and assignments. It does not execute a repair across Java and .NET. Complaint 1 remains unchanged; no missing command history was invented.
+
+The current Compose suite remains at **25 checks**. It verifies manual-hold survival after Java restart, duplicate .NET command idempotency, rejection of version gaps and delayed stale commands, and ordinary lifecycle flow. It does not yet automate ambiguous downstream commit/lost response, Java crash before acknowledgement, lease expiry/reclaim, concurrent PostgreSQL `SKIP LOCKED` claims, or a deterministic close/reassignment race with downstream-state and audit assertions. These are release blockers even though related scenarios were exercised manually in earlier disposable sessions.
+
 Not verified in this continuation: repeatable database-backed concurrent-approval tests, the full distributed race/crash/reconciliation matrix, rebuilding/recreating all six Compose services from current source, Docker image advisory scanning, and a successful Java dependency advisory feed scan. The six existing containers being healthy does not establish source/image alignment. Java and container advisories remain unverified; NuGet advisory metadata is unavailable. The worktree remains uncommitted and unpushed; no CI run or PR exists. **Phase 5 is not release-ready.**

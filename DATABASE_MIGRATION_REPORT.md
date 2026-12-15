@@ -32,3 +32,7 @@ Scope: disposable Compose PostgreSQL only. No production database was accessed.
 ## Rollback and recovery
 
 Migrations are additive and no tested down migration was executed. Do not delete migration history, drop tables, or roll back production data automatically. Prefer a forward-fix migration. If a release must be reverted, stop writes, restore the verified backup to a separate recovery database, validate it, and use an operator-reviewed cutover plan. The prior shared schema required both EF and Flyway histories; rollback must account for both services.
+
+## Phase 5 final hardening rerun (2026-12-16)
+
+No migration or restore operation was run in this continuation because the local Docker service was stopped and could not be started. Earlier disposable verification recorded above remains the evidence for fresh Flyway V1–V6, V5-to-V6 upgrade, and V6 backup/restore. The latest CI Compose run (`49403031242`) rebuilt and exercised the existing integration suite but did not run the dedicated backup/restore workflow. Do not treat CI pass as a new restore result. Existing PostgreSQL volumes were left untouched; complaint 1 history was not fabricated.

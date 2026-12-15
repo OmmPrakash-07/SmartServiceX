@@ -81,6 +81,25 @@ GitHub Actions run `49401519092`, attempt 2, passed the same PostgreSQL-backed s
 
 Still needed for repeatable reliability coverage: downstream commit with lost response, Java crash before acknowledgement, worker lease expiry/reclamation, concurrent PostgreSQL `SKIP LOCKED` worker claims, and deterministic reassignment/closure race. Do not count prior live experiments as automated tests.
 
+### Final hardening coverage status (2026-12-16)
+
+Latest commit `c376b06bd53d5fe3408b9c6d4023907bb6ac127e` passed Actions run `49403031242` (**7/7 jobs**). Docker Compose rebuilt the services and ran the existing **25 checks**. Existing checks cover `BLOCKED_MANUAL` durability after Java restart, .NET duplicate idempotency, version-gap/stale-command rejection, and normal lifecycle synchronization. They do not satisfy these distributed failure cases as repeatable tests:
+
+| Scenario | Automated status |
+| --- | --- |
+| .NET commits, response is lost before Java acknowledgement | Not covered |
+| Java worker crashes before acknowledging committed command | Not covered |
+| Java restarts and replays the same command idempotently | Previously exercised manually; not repeatable in suite |
+| Expired worker lease is reclaimed | Not covered |
+| Multiple workers contend on PostgreSQL `SKIP LOCKED` | Not covered |
+| Duplicate outbox event with the same idempotency key | .NET duplicate command covered; Java outbox duplicate delivery not covered |
+| Out-of-order lifecycle versions | .NET gap and delayed stale command covered; Java event-order race not covered |
+| Admin reassignment races complaint closure | Previously exercised manually; no deterministic automated barrier |
+| Concurrent updates preserve assignment uniqueness | Sequential final count and DB constraint checked; concurrent race not covered |
+| Manual hold survives service restart | Covered by Compose check |
+
+New cases must assert Java and .NET state, lifecycle version, assignment count, event status, and audit records against disposable PostgreSQL before release readiness can be reconsidered.
+
 This continuation tested the current uncommitted source and preserved all existing Compose volumes. The six existing `smx-phase5` containers remained healthy but still run their earlier images. Docker Hub returned an HTTPS/TLS protocol error for the Eclipse Temurin manifest and the .NET SDK-stage transfer had stalled previously. Current-source Java and .NET test sidecars were built from the locally built Java artifact and .NET publish output over compatible cached runtimes; these sidecars are not the six Compose application containers.
 
 - Java clean suite: **35 passed, 0 failed, 0 errors, 0 skipped** (11 Surefire suites).

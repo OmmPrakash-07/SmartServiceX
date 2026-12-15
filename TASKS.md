@@ -223,3 +223,13 @@ Not verified in this continuation: repeatable database-backed concurrent-approva
 GitHub check: remote `main` is `43eac813acb609b6bc58066b29ab1ec9c91e7eb8`; remote `security-hardening` remains `2bb0f836d733e1ee723d57a3af32ceebe3aa71ed`. The working tree has local uncommitted Phase 5 changes. The last Actions run on the remote branch commit failed in `frontend-e2e` at the protected-pages Playwright step; other jobs passed. The current local Playwright suite passes 4/4 serially, but no new remote CI run exists. There is no open PR. No fetch/merge/rebase/commit/push was performed, and the local main branch remains behind remote main.
 
 Security scan limits: npm audit reported zero findings; .NET tests emitted NU1900 because NuGet advisory metadata was unreachable. The current Python test image lacks `pip-audit`, so Python advisories were not re-scanned in this continuation (a prior clean scan is documented separately). Java dependency and Docker image advisory scans remain unverified; no TLS checks were bypassed.
+
+## Phase 5 final hardening continuation (2026-12-16)
+
+- [x] Preserved `phase5-reliability-review`, matching remote SHA `c376b06bd53d5fe3408b9c6d4023907bb6ac127e`; preserved the existing stash, second worktree, and unrelated untracked `python-service/tests/__init__.py`.
+- [x] Re-ran Java **40/40**, .NET **10/10**, frontend lint/build, and npm audit (**0 findings**). NuGet vulnerability queries for production and test projects report no vulnerable packages over TLS-verified nuget.org.
+- [x] Reviewed Actions run `49403031242`: all **7/7 jobs** passed, including Docker Compose **25 checks**, Python **3 tests** after exact pinned requirements installation, and Playwright protected-pages **2 tests**. Earlier full desktop/mobile E2E result is 4/4.
+- [ ] Add repeatable distributed tests for lost response, worker crash before acknowledgement, replay, expired lease reclaim, concurrent `SKIP LOCKED` claims, duplicate Java outbox delivery, ordered lifecycle delivery, deterministic reassignment/closure contention, and concurrent assignment uniqueness.
+- [ ] Re-run local Docker Compose failure matrix and disposable Flyway V1–V6, V5→V6, V6 backup/restore checks. Local Docker service is stopped and cannot be opened in this environment.
+- [ ] Run `pip-audit` against a freshly installed environment; scan Java dependencies with an advisory scanner. Do not send private image metadata to an external scanner without authorization.
+- [ ] Keep Draft PR #6 open. Do not merge or mark ready. `BLOCKED_MANUAL` is an audited disposition, not a cross-service repair executor. Complaint 1 remains unchanged. Phase 5 is not release-ready.

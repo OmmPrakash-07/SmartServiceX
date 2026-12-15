@@ -53,3 +53,7 @@ The latest serial desktop/mobile run against `http://localhost:18080/api` passed
 The PR's latest GitHub Actions run `49401519092`, attempt 2, also passed the `frontend-e2e` job on Linux. The PR remains draft for distributed reliability and security gaps outside browser coverage.
 
 The four existing desktop and mobile Chromium cases passed serially against the isolated current-source Java API (`E2E_API_BASE_URL=http://localhost:18081/api`): protected-route redirects and registration/login assertions, **4 passed**. The first parallel attempt timed out during Playwright page setup before assertions; rerunning with one worker executed all assertions successfully. Trace artifacts from the failed setup remain under `frontend/test-results/` as diagnostics.
+
+## Final hardening CI (2026-12-16)
+
+On commit `c376b06bd53d5fe3408b9c6d4023907bb6ac127e`, Actions run `49403031242` passed the `frontend-e2e` job. Its configured scope is `--grep "protected pages"`: **2 passed** across desktop/mobile, not the full 4-case authenticated registration/login suite. The earlier full desktop/mobile suite remains **4/4 passed** as recorded above. A local protected-pages rerun also completed both assertions, but Playwright hung during teardown and was stopped without a successful process exit. Local Docker was unavailable for a new isolated service-backed E2E run.

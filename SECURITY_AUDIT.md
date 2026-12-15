@@ -85,6 +85,13 @@ The API now supports only a fixed `BLOCKED_MANUAL` disposition. Proposal payload
 
 `dotnet list package --vulnerable --include-transitive --no-restore` reported no vulnerable packages from the configured NuGet source. The explicit .NET test still emitted NU1900 when it attempted to refresh advisory metadata, so coverage is limited by feed availability. Docker Scout CLI v1.24.0 is installed, but its scan request was rejected by automatic approval review because sending private image metadata to an external service was not authorized. No workaround was attempted; Java and container image advisories remain unverified.
 
+### Final hardening advisory status (2026-12-16)
+
+- `npm audit --audit-level=moderate`: **0 findings**. Resolved direct frontend versions include React/React DOM 19.3.0, React Router 7.18.7, Axios 1.20.0, Vite 8.3.3, ESLint 10.17.0, and Playwright 1.66.0.
+- NuGet restore and vulnerability queries for both `dotnet-service` and its test project completed with default TLS verification enabled. Neither project reported vulnerable packages. Resolved production packages: ASP.NET Core OpenAPI 10.0.12, EF Core/Design 10.0.12, Npgsql EF provider 10.0.3, and Swashbuckle 10.2.3. Earlier NU1900 was a feed reachability warning; it cleared after isolated network restore/query.
+- Python CI installed the exact pinned requirements and passed **3 tests**. `pip-audit` was unavailable locally, so no fresh Python advisory result is claimed.
+- Java dependency advisory scanning remains unavailable. Docker image scanning was not run because the approved external scanner would receive private image metadata; no metadata was transmitted. Keep Java, Python, and image advisory status open.
+
 This continuation tested the current uncommitted source and preserved all existing Compose volumes. The six existing `smx-phase5` containers remained healthy but still run their earlier images. Docker Hub returned an HTTPS/TLS protocol error for the Eclipse Temurin manifest and the .NET SDK-stage transfer had stalled previously. Current-source Java and .NET test sidecars were built from the locally built Java artifact and .NET publish output over compatible cached runtimes; these sidecars are not the six Compose application containers.
 
 - Java clean suite: **35 passed, 0 failed, 0 errors, 0 skipped** (11 Surefire suites).
