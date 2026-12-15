@@ -6,6 +6,9 @@ public class AssignmentResponseDTO {
     private Long complaintId;
     private Integer employeeId;
     private String status;
+    private long lastAppliedLifecycleVersion;
+    private String lastAppliedIdempotencyKey;
+    private String lastAppliedCommand;
     private EmployeeResponseDTO employee;
 
     public Long getId() {
@@ -39,6 +42,13 @@ public class AssignmentResponseDTO {
     public void setStatus(String status) {
         this.status = status;
     }
+
+    public long getLastAppliedLifecycleVersion() { return lastAppliedLifecycleVersion; }
+    public void setLastAppliedLifecycleVersion(long version) { this.lastAppliedLifecycleVersion = version; }
+    public String getLastAppliedIdempotencyKey() { return lastAppliedIdempotencyKey; }
+    public void setLastAppliedIdempotencyKey(String key) { this.lastAppliedIdempotencyKey = key; }
+    public String getLastAppliedCommand() { return lastAppliedCommand; }
+    public void setLastAppliedCommand(String command) { this.lastAppliedCommand = command; }
 
     public EmployeeResponseDTO getEmployee() {
         return employee;

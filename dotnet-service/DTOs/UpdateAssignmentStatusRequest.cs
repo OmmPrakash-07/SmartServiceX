@@ -8,4 +8,14 @@ public class UpdateAssignmentStatusRequest
     public string Status { get; set; } = string.Empty;
     [Required]
     public int EmployeeId { get; set; }
+
+    [Required]
+    public long ComplaintId { get; set; }
+
+    [Required]
+    public long LifecycleVersion { get; set; }
+
+    [Required]
+    [MaxLength(100)]
+    public string IdempotencyKey { get; set; } = string.Empty;
 }

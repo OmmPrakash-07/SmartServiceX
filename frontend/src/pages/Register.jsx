@@ -62,48 +62,54 @@ function Register() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
+            <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-2">
               Name
             </label>
 
             <input
               type="text"
+              id="name"
               name="name"
               value={form.name}
               onChange={handleChange}
               placeholder="Enter your name"
+              autoComplete="name"
               required
               className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
+            <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
               Email
             </label>
 
             <input
               type="email"
+              id="email"
               name="email"
               value={form.email}
               onChange={handleChange}
               placeholder="Enter your email"
+              autoComplete="email"
               required
               className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
+            <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
               Password
             </label>
 
             <input
               type="password"
+              id="password"
               name="password"
               value={form.password}
               onChange={handleChange}
               placeholder="Create a password"
+              autoComplete="new-password"
               required
               minLength={8}
               className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"

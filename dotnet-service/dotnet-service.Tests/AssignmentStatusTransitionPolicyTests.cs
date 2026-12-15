@@ -18,12 +18,17 @@ public class AssignmentStatusTransitionPolicyTests
 
     [Theory]
     [InlineData("ASSIGNED", "COMPLETED")]
-    [InlineData("COMPLETED", "IN_PROGRESS")]
     [InlineData("CLOSED", "ASSIGNED")]
     [InlineData("UNKNOWN", "IN_PROGRESS")]
     public void RejectsUnsupportedTransitions(string current, string requested)
     {
         Assert.False(AssignmentStatusTransitionPolicy.CanTransition(current, requested));
+    }
+
+    [Fact]
+    public void AllowsReopenAfterCompletion()
+    {
+        Assert.True(AssignmentStatusTransitionPolicy.CanTransition("COMPLETED", "IN_PROGRESS"));
     }
 
     [Fact]

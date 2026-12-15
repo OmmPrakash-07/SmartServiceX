@@ -9,7 +9,8 @@ if (!process.env.PLAYWRIGHT_BROWSERS_PATH && process.platform === "win32") {
 }
 
 const externalBaseUrl = process.env.E2E_BASE_URL;
-const baseURL = externalBaseUrl || "http://127.0.0.1:5173";
+// Keep the browser origin aligned with the backend's configured FRONTEND_URL.
+const baseURL = externalBaseUrl || "http://localhost:5173";
 
 export default defineConfig({
   testDir: "./e2e",

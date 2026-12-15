@@ -85,21 +85,10 @@ public class AssignmentController {
         if (!admin && !assignment.getEmployeeId().equals(employeeId)) {
             throw new org.springframework.security.access.AccessDeniedException("Assignment is not owned by this employee");
         }
-        AssignmentResponseDTO updatedAssignment =
-                assignmentClient.updateAssignmentStatus(
-                        id,
-                        status,
-                        employeeId
-                );
-
-        if ("IN_PROGRESS".equalsIgnoreCase(status)) {
-
-            complaintService.updateStatus(updatedAssignment.getComplaintId(), ComplaintStatus.IN_PROGRESS);
-
-        } else if ("COMPLETED".equalsIgnoreCase(status)) {
-
-            complaintService.updateStatus(updatedAssignment.getComplaintId(), ComplaintStatus.RESOLVED);
-        }
+        ComplaintStatus target = "IN_PROGRESS".equalsIgnoreCase(status) ? ComplaintStatus.IN_PROGRESS
+                : "COMPLETED".equalsIgnoreCase(status) ? ComplaintStatus.RESOLVED : ComplaintStatus.CLOSED;
+        AssignmentResponseDTO updatedAssignment = complaintService.applyAssignmentTransition(
+                assignment.getComplaintId(), target, id, employeeId);
 
         return ResponseEntity.ok(updatedAssignment);
     }
@@ -133,10 +122,7 @@ public class AssignmentController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AssignmentResponseDTO> assignManually(@Valid @RequestBody ManualAssignmentRequest request) {
-        complaintService.assertManualAssignmentAllowed(request.complaintId());
-        AssignmentResponseDTO assignment = assignmentClient.assignManually(request.complaintId(), request.employeeId());
-        if (assignment == null || !request.complaintId().equals(assignment.getComplaintId())) throw new IllegalStateException("Assignment service returned an invalid assignment response");
-        complaintService.updateStatus(request.complaintId(), ComplaintStatus.ASSIGNED);
-        return ResponseEntity.status(201).body(assignment);
+        AssignmentResponseDTO assignment = complaintService.assignManually(request.complaintId(), request.employeeId());
+        return ResponseEntity.ok(assignment);
     }
 }

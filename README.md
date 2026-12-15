@@ -9,7 +9,7 @@
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
 </p>
 
-SmartServiceX provides a shared workflow for users to submit service complaints, employees to process assigned work, and administrators to manage assignments and reporting. The repository uses a multi-service architecture; feature and test status below reflects the verified state recorded in [Phase 4 report](PHASE_4_REPORT.md) and [integration test report](INTEGRATION_TEST_REPORT.md).
+SmartServiceX provides a shared workflow for users to submit service complaints, employees to process assigned work, and administrators to manage assignments and reporting. Feature and test status reflects the verified state in the [Phase 5 report](PHASE_5_REPORT.md) and [integration test report](INTEGRATION_TEST_REPORT.md).
 
 ## Problem and solution
 
@@ -25,7 +25,7 @@ Service requests often move between separate intake, triage, assignment, and rep
 - Internal shared-token authentication for service-to-service endpoints.
 - Docker Compose development environment with health checks and database migrations.
 
-Durable outbox/reconciliation and full browser coverage for every workflow remain in progress. See [TASKS.md](TASKS.md) for verified status and blockers.
+The PostgreSQL outbox synchronizes assignment and complaint lifecycle changes with version-checked, idempotent assignment-service commands. Administrator recovery supports an audited manual hold only; it does not repair cross-service state. The distributed crash/concurrency matrix remains incomplete, so Phase 5 is not release-ready. See [recovery details](DISTRIBUTED_RECOVERY.md) and [TASKS.md](TASKS.md).
 
 ## Roles
 
@@ -50,7 +50,7 @@ flowchart LR
   Java -->|shared internal token| Python
   Java -->|shared internal token| PHP
   Java --> DB
-Java -. transactional outbox and recovery worker (planned) .-> DB
+Java -. transactional outbox and recovery worker .-> DB
   DotNet --> DB
   PHP --> DB
 ```

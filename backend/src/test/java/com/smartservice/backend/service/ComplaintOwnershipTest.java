@@ -32,27 +32,78 @@ class ComplaintOwnershipTest {
     void complaintOwnerCanCloseResolvedComplaintAndAssignmentIsSynchronized() {
         ComplaintRepository complaints = mock(ComplaintRepository.class);
         UserRepository users = mock(UserRepository.class);
+        ComplaintOutboxService outbox = mock(ComplaintOutboxService.class);
+        OutboxWorker worker = mock(OutboxWorker.class);
         AssignmentClient assignments = mock(AssignmentClient.class);
         User owner = new User("Owner", "owner@example.test", "hash", Role.USER);
         owner.setId(1L);
         Complaint complaint = new Complaint("title", "description", "Account", Priority.LOW, owner);
         complaint.setId(4L);
         complaint.setStatus(ComplaintStatus.RESOLVED);
+        complaint.setAggregateVersion(1L);
         AssignmentResponseDTO assignment = new AssignmentResponseDTO();
         assignment.setId(8L);
         assignment.setComplaintId(4L);
         assignment.setEmployeeId(3);
 
         when(complaints.findById(4L)).thenReturn(Optional.of(complaint));
-        when(complaints.save(complaint)).thenReturn(complaint);
+        when(outbox.getComplaint(4L)).thenReturn(complaint);
+        when(outbox.transition(eq(4L), eq(ComplaintStatus.RESOLVED), eq(ComplaintStatus.CLOSED),
+                eq(OutboxEvent.LIFECYCLE), anyMap())).thenReturn(java.util.UUID.randomUUID());
+        when(outbox.getComplaint(4L)).thenReturn(complaint);
         when(users.findByEmail("owner@example.test")).thenReturn(Optional.of(owner));
         when(assignments.getAssignmentByComplaintId(4L)).thenReturn(assignment);
-        ComplaintService service = new ComplaintService(complaints, users, assignments, mock(DepartmentMappingService.class), mock(ClassificationClient.class));
+        DepartmentMappingService departments = mock(DepartmentMappingService.class);
+        when(departments.getDepartment("Account")).thenReturn("Finance");
+        ComplaintService service = new ComplaintService(complaints, users, assignments, departments,
+                mock(ClassificationClient.class), outbox, worker);
 
         service.assertComplaintStatusAccess(4L, "owner@example.test", ComplaintStatus.CLOSED);
         service.updateStatus(4L, ComplaintStatus.CLOSED, "owner@example.test");
 
-        verify(assignments).updateAssignmentStatus(8L, "CLOSED", 3);
-        assertEquals(ComplaintStatus.CLOSED, complaint.getStatus());
+        verify(outbox).transition(eq(4L), eq(ComplaintStatus.RESOLVED), eq(ComplaintStatus.CLOSED),
+                eq(OutboxEvent.LIFECYCLE), anyMap());
+        verify(worker).process(any(java.util.UUID.class));
+        assertEquals(ComplaintStatus.RESOLVED, complaint.getStatus(),
+                "the durable outbox transition is responsible for changing persisted complaint state");
+    }
+
+    @Test
+    void assignedEmployeeCanResolveInProgressComplaintThroughLifecycleOutbox() {
+        ComplaintRepository complaints = mock(ComplaintRepository.class);
+        UserRepository users = mock(UserRepository.class);
+        ComplaintOutboxService outbox = mock(ComplaintOutboxService.class);
+        OutboxWorker worker = mock(OutboxWorker.class);
+        AssignmentClient assignments = mock(AssignmentClient.class);
+        User owner = new User("Owner", "owner@example.test", "hash", Role.USER);
+        owner.setId(1L);
+        Complaint complaint = new Complaint("title", "description", "Account", Priority.LOW, owner);
+        complaint.setId(4L);
+        complaint.setStatus(ComplaintStatus.IN_PROGRESS);
+        complaint.setAggregateVersion(2L);
+        User employee = new User("Employee", "employee@example.test", "hash", Role.EMPLOYEE);
+        employee.setId(3L);
+        employee.setEmployeeId(9);
+        AssignmentResponseDTO assignment = new AssignmentResponseDTO();
+        assignment.setId(8L);
+        assignment.setComplaintId(4L);
+        assignment.setEmployeeId(9);
+        when(complaints.findById(4L)).thenReturn(Optional.of(complaint));
+        when(outbox.getComplaint(4L)).thenReturn(complaint);
+        when(users.findByEmail("employee@example.test")).thenReturn(Optional.of(employee));
+        when(assignments.getAssignmentByComplaintId(4L)).thenReturn(assignment);
+        when(outbox.transition(eq(4L), eq(ComplaintStatus.IN_PROGRESS), eq(ComplaintStatus.RESOLVED),
+                eq(OutboxEvent.LIFECYCLE), anyMap())).thenReturn(java.util.UUID.randomUUID());
+        DepartmentMappingService departments = mock(DepartmentMappingService.class);
+        when(departments.getDepartment("Account")).thenReturn("Finance");
+        ComplaintService service = new ComplaintService(complaints, users, assignments, departments,
+                mock(ClassificationClient.class), outbox, worker);
+
+        service.assertComplaintStatusAccess(4L, "employee@example.test", ComplaintStatus.RESOLVED);
+        service.updateStatus(4L, ComplaintStatus.RESOLVED, "employee@example.test");
+
+        verify(outbox).transition(eq(4L), eq(ComplaintStatus.IN_PROGRESS), eq(ComplaintStatus.RESOLVED),
+                eq(OutboxEvent.LIFECYCLE), anyMap());
+        verify(worker).process(any(java.util.UUID.class));
     }
 }

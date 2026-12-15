@@ -112,7 +112,21 @@ jobs:
       POSTGRES_PASSWORD: ci-password
       JWT_SECRET: ci-only-jwt-secret-longer-than-32-bytes
       INTERNAL_SERVICE_TOKEN: ci-only-internal-token
+      OUTBOX_INITIAL_DELAY_MS: '3600000'
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet
       - run: docker compose build --parallel
+      - run: docker compose -p phase5-ci up -d --wait --wait-timeout 180
+      - name: Run PostgreSQL-backed reconciliation integration checks
+        run: >-
+          pwsh -NoProfile -File test-cases/phase5_reconciliation_compose_tests.ps1
+          -ApiBaseUrl http://localhost:8080
+          -DatabaseContainer phase5-ci-postgres-1
+          -DatabaseName "${{ env.POSTGRES_DB }}"
+          -DatabaseUser "${{ env.POSTGRES_USER }}"
+          -ComposeFile docker-compose.yml
+          -ComposeProject phase5-ci
+      - name: Stop disposable integration stack
+        if: always()
+        run: docker compose -p phase5-ci down -v --remove-orphans

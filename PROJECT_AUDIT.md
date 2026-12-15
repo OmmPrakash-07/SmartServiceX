@@ -1,7 +1,13 @@
 # SmartServiceX Project Audit
 
-Audit date: 2026-12-13
-Branch: `security-hardening`
+Audit date: 2026-12-16
+Branch: `phase5-reliability-review`
+
+## Phase 5 final hardening status
+
+At `c376b06bd53d5fe3408b9c6d4023907bb6ac127e`, Java tests pass **40/40**, .NET tests pass **10/10**, and GitHub Actions run `49403031242` passes **7/7 jobs** (including 25 disposable Compose checks, 3 Python tests, and 2 protected-page Playwright tests). Local npm audit reports 0 findings; TLS-verified NuGet advisory queries report no vulnerable packages.
+
+Release blockers remain: the requested distributed crash/lost-response/lease/worker-concurrency matrix is not automated; fresh local Python/pip-audit and database migration/restore runs were unavailable because Docker and Python are absent; Java dependency advisory scanning is outstanding. Keep PR #6 draft. `BLOCKED_MANUAL` is an audited disposition, not a cross-service repair executor. Complaint 1 remains unchanged.
 
 ## Architecture found
 

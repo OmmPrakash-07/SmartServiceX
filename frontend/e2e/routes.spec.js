@@ -22,7 +22,12 @@ test("registration and login work against a configured development API", async (
   await page.getByLabel("Name").fill("SmartServiceX E2E User");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
+  const registrationResponse = page.waitForResponse((response) =>
+    response.url().endsWith("/api/users") && response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Register" }).click();
+  const response = await registrationResponse;
+  expect(response.status(), await response.text()).toBe(201);
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByLabel("Email").fill(email);
